@@ -17,7 +17,7 @@
       <nav class="navegacion" aria-label="Secciones de la demo">
         <a href="#solicitud" data-nav="solicitud" aria-current="page">Solicitud</a>
         <a href="#comparacion" data-nav="comparacion">Resultados</a>
-        <a href="#evidencia" data-nav="evidencia">Evidencia</a>
+        <a href="#evidencia" data-nav="evidencia" data-informe-completo>Evidencia</a>
       </nav>
       <a class="codigo" id="descarga-fuente" href="./orinoco-cotizaciones.zip" hidden>
         Código e instrucciones <span aria-hidden="true">↗</span>
@@ -212,36 +212,37 @@
       <header class="encabezado">
         <div>
           <h1 id="titulo-evidencia" tabindex="-1">Informe y evidencia</h1>
-          <p id="evidencia-contexto">Revisa las fuentes que respaldan la comparación.</p>
+          <p id="evidencia-contexto">Consulta los hallazgos y sus fuentes.</p>
         </div>
       </header>
       <div id="informe-caso" hidden>
-        <section class="panel informe-resumen" aria-labelledby="informe-decision">
+        <div class="filtro-evidencia">
+          <label for="filtrar-evidencia">Ver evidencia de</label>
+          <select id="filtrar-evidencia"><option value="">Resumen del caso</option></select>
+        </div>
+        <section class="panel informe-resumen" id="informe-resumen" aria-labelledby="informe-decision">
           <div>
             <h2 id="informe-decision"></h2>
             <p id="informe-motivo"></p>
             <ul id="informe-diferencias"></ul>
             <ul id="informe-compras"></ul>
+            <div id="informe-referencias"></div>
           </div>
           <dl>
             <div><dt>Requisito de compra</dt><dd id="informe-requisito"></dd></div>
             <div><dt>Ofertas comparables</dt><dd id="informe-comparables"></dd></div>
           </dl>
         </section>
-
-        <div class="filtro-evidencia">
-          <label for="filtrar-evidencia">Evidencia por oferta</label>
-          <select id="filtrar-evidencia"><option value="">Todas las ofertas</option></select>
-          <p id="evidencia-conteo" aria-live="polite"></p>
-          <div class="acciones-evidencia">
-            <button type="button" id="ir-gemma" class="texto-boton" hidden>Detalle de Gemma <span aria-hidden="true">↓</span></button>
-            <button type="button" id="ir-borradores" class="texto-boton" hidden>Ir a borradores <span aria-hidden="true">↓</span></button>
-          </div>
-        </div>
         <div class="documentos informe-documentos">
-          <section class="panel bitacora" aria-labelledby="bitacora-titulo">
-            <header class="panel-cabecera"><h2 id="bitacora-titulo">Registro de decisiones</h2></header>
-            <nav id="hallazgos-lista" class="hallazgos-lista" aria-label="Hallazgos del caso" hidden></nav>
+          <section id="informe-hallazgos" class="panel" aria-labelledby="hallazgos-titulo">
+            <header class="panel-cabecera"><h2 id="hallazgos-titulo">Hallazgos de la comparación</h2></header>
+            <ul id="hallazgos-lista"></ul>
+          </section>
+          <section class="panel bitacora" id="informe-oferta" aria-labelledby="bitacora-titulo" hidden>
+            <header class="panel-cabecera">
+              <h2 id="bitacora-titulo" tabindex="-1"></h2>
+              <p id="estado-evidencia"></p>
+            </header>
             <ul id="bitacora"></ul>
           </section>
           <section class="panel" aria-labelledby="fuentes-titulo">
@@ -249,15 +250,16 @@
             <ul id="informe-fuentes" class="lista-fuentes"></ul>
           </section>
         </div>
-        <section class="panel informe-borradores" aria-labelledby="informe-borradores-titulo">
-          <header class="panel-cabecera"><h2 id="informe-borradores-titulo" tabindex="-1">Borradores de consulta</h2></header>
+        <details class="panel informe-borradores" id="panel-borradores">
+          <summary id="informe-borradores-titulo">Borradores de consulta</summary>
           <div id="informe-borradores"></div>
-        </section>
+        </details>
 
         <details id="evidencia-ia" class="panel evidencia-tecnica" hidden>
-          <summary id="titulo-detalle-gemma">Consultar la extracción de Gemma</summary>
+          <summary id="titulo-detalle-gemma">Cómo intervino Gemma</summary>
+          <p id="origen-detalle-gemma" class="mensaje-panel"></p>
           <p id="contexto-detalle-gemma" class="mensaje-panel" hidden>La extracción corresponde a las cotizaciones previas a la aclaración. El informe refleja los datos vigentes del caso.</p>
-          <p class="aviso-evidencia" id="evidencia-observacion"></p>
+          <ul class="aviso-evidencia" id="evidencia-observacion"></ul>
           <div class="documentos">
             <section class="panel" aria-labelledby="original-titulo">
               <header class="panel-cabecera"><h2 id="original-titulo">Cotizaciones originales</h2></header>

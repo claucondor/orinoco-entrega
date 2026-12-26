@@ -52,18 +52,23 @@ function iniciarPagina(motor, ejemplos, captura) {
 
   function mostrarDetalleEvidencia(destacada) {
     if (!evidenciaActiva) return;
-    const { decisiones, consultas } = evidenciaActiva;
-    const oferta = filtroEvidencia.value;
-    const visibles = oferta ? decisiones.filter((decision) => decision.oferta === oferta) : decisiones;
-    const borradores = oferta ? consultas.filter((consulta) => consulta.oferta === oferta) : consultas;
-    porId("evidencia-conteo").textContent = visibles.length === 1 ? "1 decisión" : `${visibles.length} decisiones`;
-    porId("ir-borradores").hidden = borradores.length === 0;
+    const { decisiones, consultas, ofertas, recomendacion } = evidenciaActiva;
+    const oferta = ofertas.find(({ id }) => id === filtroEvidencia.value);
+    const comparacion = decisiones.find(({ regla }) => regla === "comparación comercial");
+    const visibles = oferta ? decisiones.filter((decision) => decision.oferta === oferta.id && decision !== comparacion) : [comparacion];
+    const borradores = oferta ? consultas.filter((consulta) => consulta.oferta === oferta.id) : consultas;
+    porId("informe-resumen").hidden = Boolean(oferta);
+    porId("informe-hallazgos").hidden = Boolean(oferta) || porId("hallazgos-lista").childElementCount === 0;
+    porId("informe-oferta").hidden = !oferta;
+    porId("fuentes-titulo").textContent = oferta ? "Fuentes citadas" : "Fuentes de la comparación";
+
     const fuentes = new Map();
     for (const cita of visibles.flatMap((decision) => decision.fuentes)) {
       const ubicacion = referencia(cita);
       if (!fuentes.has(ubicacion)) fuentes.set(ubicacion, new Set());
       fuentes.get(ubicacion).add(cita.texto);
     }
+    if (oferta) fuentes.get(referencia(oferta.fuente))?.add(oferta.fuente.texto);
     const destinos = new Map([...fuentes].map(([ubicacion, citas]) => {
       const item = nodo("li");
       const textos = [...citas].filter((texto) => ![...citas].some((otro) => otro !== texto && otro.includes(texto)));
@@ -72,70 +77,99 @@ function iniciarPagina(motor, ejemplos, captura) {
       return [ubicacion, item];
     }));
     porId("informe-fuentes").replaceChildren(...destinos.values());
-    porId("bitacora").replaceChildren(...visibles.map((decision) => {
-      const item = nodo("li");
+
+    function enlacesDe(citas) {
       const enlaces = nodo("div", null, "referencias-decision");
-      for (const ubicacion of new Set(decision.fuentes.map(referencia))) {
+      for (const ubicacion of new Set(citas.map(referencia))) {
         const boton = nodo("button", ubicacion, "ver-consulta");
         boton.type = "button";
         boton.setAttribute("aria-label", `Ver cita ${ubicacion}`);
-        boton.addEventListener("click", () => {
-          const destino = destinos.get(ubicacion);
-          destino.focus({ preventScroll: true });
-          destino.scrollIntoView({ block: "nearest" });
-        });
+        boton.addEventListener("click", () => enfocarEnPantalla(destinos.get(ubicacion)));
         enlaces.append(boton);
       }
-      item.append(nodo("strong", `${decision.oferta ?? "Caso"} · ${decision.regla} · ${decision.estado}`),
-        nodo("p", decision.motivo), enlaces);
-      if (decision === destacada) {
-        item.dataset.destacada = "true";
-        item.tabIndex = -1;
-      }
-      return item;
-    }));
-    porId("informe-borradores").replaceChildren(...(borradores.length ? borradores.map((consulta) => {
+      return enlaces;
+    }
+
+    if (oferta) {
+      porId("bitacora-titulo").textContent = `Oferta ${oferta.id}`;
+      const estado = oferta.estadoOferta ?? oferta.estadoPotencia;
+      let resumen = "Pendiente de datos para comparar";
+      if (recomendacion.oferta === oferta.id) resumen = "Recomendada de forma provisional";
+      else if (recomendacion.comparables.includes(oferta.id)) resumen = "Oferta comparable";
+      else if (oferta.copiaDe) resumen = `Excluida por duplicado de ${oferta.copiaDe}`;
+      else if (estado === "no cumple") resumen = "No cumple los requisitos";
+      porId("estado-evidencia").textContent = resumen;
+      porId("bitacora").replaceChildren(...visibles.map((decision) => {
+        const item = nodo("li");
+        const titulo = nodo("div", null, "decision-titulo");
+        const estado = nodo("span", decision.estado, "estado");
+        estado.dataset.estado = decision.estado;
+        titulo.append(nodo("strong", decision.regla), estado);
+        const motivo = decision.regla === "precio" && decision.estado === "en USD"
+          ? `${importe(oferta.precioUSD, "USD")} en la moneda original de la oferta.` : decision.motivo;
+        item.append(titulo, nodo("p", motivo), enlacesDe(decision.fuentes));
+        if (decision === destacada) {
+          item.dataset.destacada = "true";
+          item.tabIndex = -1;
+        }
+        return item;
+      }));
+    } else {
+      porId("informe-referencias").replaceChildren(enlacesDe(comparacion.fuentes));
+    }
+
+    const panelBorradores = porId("panel-borradores");
+    panelBorradores.hidden = borradores.length === 0;
+    panelBorradores.open = false;
+    porId("informe-borradores-titulo").textContent = borradores.length === 1
+      ? "Borrador de consulta al proveedor" : `Borradores de consulta al proveedor (${borradores.length})`;
+    porId("informe-borradores").replaceChildren(...borradores.map((consulta) => {
       const borrador = nodo("article", null, "informe-carta");
       borrador.append(nodo("h3", `Oferta ${consulta.oferta}`), nodo("pre", textoConsulta(consulta)));
       return borrador;
-    }) : [nodo("p", "No hay borradores para esta selección.", "mensaje-panel")]));
+    }));
   }
 
   function mostrarHallazgos(resultado) {
-    const clases = [
-      { regla: "potencia", estado: "pendiente", titulo: "Potencia por confirmar" },
-      { estado: "no cumple", titulo: "Requisito incumplido" },
+    const prioridades = [
       { regla: "duplicado", estado: "excluida", titulo: "Copia excluida" },
-      { regla: "precio", estado: "convertido", titulo: "Precio convertido a USD" },
+      { estado: "no cumple", titulo: "Requisito incumplido" },
+      { regla: "potencia", estado: "pendiente", titulo: "Potencia por confirmar" },
       { estado: "revisión humana", titulo: "Condición por revisar" },
+      { regla: "precio", estado: "convertido", titulo: "Precio convertido a USD" },
       { estado: "pendiente", titulo: "Dato por confirmar" },
     ];
-    const seleccionadas = new Set();
-    const accesos = [];
-    for (const { regla, estado, titulo } of clases) {
-      const decision = resultado.decisiones.find((item) => item.oferta && !seleccionadas.has(item) &&
-        item.estado === estado && (!regla || item.regla === regla));
-      if (!decision) continue;
-      seleccionadas.add(decision);
-      const boton = nodo("button", `${decision.oferta} · ${titulo}`, "hallazgo");
-      boton.type = "button";
-      boton.dataset.estado = estado;
-      boton.addEventListener("click", () => {
-        filtroEvidencia.value = decision.oferta;
-        mostrarDetalleEvidencia(decision);
-        enfocarEnPantalla(porId("bitacora").querySelector("[data-destacada]"), "center");
-      });
-      accesos.push(boton);
-      if (accesos.length === 3) break;
+    const filas = [];
+    for (const { id, precio, precioUSD } of resultado.ofertas) {
+      const decisiones = resultado.decisiones.filter(({ oferta }) => oferta === id);
+      for (const { regla, estado, titulo } of prioridades) {
+        const decision = decisiones.find((item) => item.estado === estado && (!regla || item.regla === regla));
+        if (!decision) continue;
+        const fila = nodo("li");
+        const boton = nodo("button", `Oferta ${id}`, "ver-consulta");
+        boton.type = "button";
+        boton.addEventListener("click", () => {
+          filtroEvidencia.value = id;
+          mostrarDetalleEvidencia(decision);
+          enfocarEnPantalla(porId("bitacora").querySelector("[data-destacada]"), "center");
+        });
+        const hallazgo = nodo("div");
+        const motivo = estado === "convertido"
+          ? `${importe(precio.importe, precio.moneda)} equivalen a ${importe(precioUSD, "USD")} con la tasa del caso.`
+          : decision.motivo;
+        hallazgo.append(nodo("strong", titulo), nodo("p", motivo));
+        fila.append(boton, hallazgo);
+        filas.push(fila);
+        break;
+      }
     }
-    porId("hallazgos-lista").hidden = accesos.length === 0;
-    porId("hallazgos-lista").replaceChildren(...accesos);
+    porId("hallazgos-lista").replaceChildren(...filas);
   }
 
   function mostrarInforme(resultado, condiciones, diferencias) {
     evidenciaActiva = resultado;
     porId("informe-decision").textContent = porId("resumen").textContent;
-    porId("informe-motivo").textContent = resultado.recomendacion.motivo;
+    porId("informe-motivo").textContent = diferencias.length ? "" : resultado.recomendacion.motivo;
     porId("informe-requisito").textContent = [potenciaVisible(resultado.solicitud.potencia), ...condiciones].join(" · ");
     porId("informe-comparables").textContent = resultado.recomendacion.comparables.join(", ") || "Ninguna";
     porId("informe-diferencias").replaceChildren(...diferencias.map((texto) => nodo("li", texto)));
@@ -154,12 +188,6 @@ function iniciarPagina(motor, ejemplos, captura) {
       mostrarDetalleEvidencia();
     });
   }
-  porId("ir-borradores").addEventListener("click", () => enfocarEnPantalla(porId("informe-borradores-titulo"), "start"));
-  porId("ir-gemma").addEventListener("click", () => {
-    const detalle = porId("evidencia-ia");
-    detalle.open = true;
-    enfocarEnPantalla(detalle.querySelector("summary"), "start");
-  });
 
   function mostrar(resultado) {
     porId("aviso-condiciones").hidden = !resultado.decisiones.some(({ regla }) => regla === "condición comercial");
@@ -394,9 +422,7 @@ function iniciarPagina(motor, ejemplos, captura) {
     entradaActiva = corrida.entrada;
     editor.value = JSON.stringify(entradaActiva, null, 2);
     const resultado = evaluar(entradaActiva);
-    resultado.extraccion = corrida.resultado.extraccion;
-    resultado.decisiones.push(...corrida.resultado.decisiones.filter(({ regla }) =>
-      regla.startsWith("evidencia de ") || regla === "condición comercial"));
+    resultado.decisiones.push(...corrida.resultado.decisiones.filter(({ regla }) => regla === "condición comercial"));
     if (corrida.resultado.modoRedaccion) {
       for (const consulta of resultado.consultas) {
         consulta.redaccion = corrida.resultado.consultas.find(({ oferta }) => oferta === consulta.oferta)?.redaccion;
@@ -405,8 +431,7 @@ function iniciarPagina(motor, ejemplos, captura) {
     }
     mostrar(resultado);
     porId("evidencia-contexto").textContent = corrida === captura
-      ? "Corrida guardada de Gemma 4 E2B en RunPod con el caso original de Orinoco."
-      : "Análisis en vivo de Gemma en RunPod con las cotizaciones ingresadas.";
+      ? "Caso original de Orinoco" : "Cotizaciones ingresadas";
     mostrarDetalleGemma(corrida);
   }
 
@@ -414,18 +439,19 @@ function iniciarPagina(motor, ejemplos, captura) {
     const detalle = porId("evidencia-ia");
     detalle.open = false;
     detalle.hidden = !corrida;
-    porId("ir-gemma").hidden = !corrida;
     if (!corrida) return;
-    porId("titulo-detalle-gemma").textContent = previa ? "Consultar la extracción original de Gemma" : "Consultar la extracción de Gemma";
+    porId("titulo-detalle-gemma").textContent = previa ? "Cómo intervino Gemma antes de la aclaración" : "Cómo intervino Gemma";
+    const origen = corrida === captura ? "Corrida guardada de Gemma 4 E2B en RunPod." : "Análisis en vivo de Gemma en RunPod.";
+    porId("origen-detalle-gemma").textContent = `${origen} Gemma propuso citas. Las reglas verificaron los datos y evaluaron las ofertas.`;
     porId("contexto-detalle-gemma").hidden = !previa;
     porId("texto-captura").textContent = corrida.texto;
     porId("json-extraccion").textContent = JSON.stringify(corrida.extraccion, null, 2);
     porId("json-redaccion").textContent = JSON.stringify(corrida.redaccion, null, 2);
     porId("detalle-redaccion").hidden = !corrida.redaccion;
-    porId("evidencia-observacion").textContent = corrida.resultado.extraccion.map(({ oferta, campo, motivo, fuente }) => {
+    porId("evidencia-observacion").replaceChildren(...corrida.resultado.extraccion.map(({ oferta, campo, motivo, fuente }) => {
       const estado = fuente ? "Dato pendiente" : "Cita descartada";
-      return `${estado} en la oferta ${oferta} para «${campo}». ${motivo}`;
-    }).join(" ");
+      return nodo("li", `${estado} en la oferta ${oferta} para «${campo}». ${motivo}`);
+    }));
   }
 
   if (captura) {
@@ -655,8 +681,12 @@ function iniciarPagina(motor, ejemplos, captura) {
       else enlace.removeAttribute("aria-current");
     }
     if (evento) {
-      window.scrollTo(0, 0);
-      porId(vista).querySelector("h1").focus({ preventScroll: true });
+      if (vista === "evidencia" && evidenciaActiva && filtroEvidencia.value) {
+        enfocarEnPantalla(porId("bitacora-titulo"));
+      } else {
+        window.scrollTo(0, 0);
+        porId(vista).querySelector("h1").focus({ preventScroll: true });
+      }
     }
   }
   navegar();
