@@ -17,7 +17,7 @@ function iniciarPagina(motor, ejemplos, captura) {
   let ultimaAclaracion = "";
   let recomendacionAntesAclaracion = null;
   let aclaracionEnCurso = null;
-  porId("descarga-fuente").hidden = location.protocol !== "https:";
+  porId("enlace-codigo").hidden = location.protocol !== "https:";
 
   function nodo(etiqueta, texto, clase) {
     const elemento = document.createElement(etiqueta);

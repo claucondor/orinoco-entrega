@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-r2D5fkuwZ2xr7Pl9w52it0i7qqyNjcxIFWevL5YD42c='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vFpC43IiDF3ZTKZq/4nVy8nI1qfJmkq5esPOwTCSWB0='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self'">
   <title>Orinoco · Revisión de cotizaciones</title>
   <style>:root {
   color-scheme: light;
@@ -304,7 +304,7 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
         <a href="#comparacion">Resultados</a>
         <a href="#evidencia" data-informe-completo>Evidencia</a>
       </nav>
-      <a class="codigo" id="descarga-fuente" href="./orinoco-cotizaciones.zip" hidden>
+      <a class="codigo" id="enlace-codigo" href="https://github.com/claucondor/orinoco-entrega/tree/entrega" hidden>
         Código e instrucciones <span aria-hidden="true">↗</span>
       </a>
     </div>
@@ -962,7 +962,7 @@ function iniciarPagina(motor, ejemplos, captura) {
   let ultimaAclaracion = "";
   let recomendacionAntesAclaracion = null;
   let aclaracionEnCurso = null;
-  porId("descarga-fuente").hidden = location.protocol !== "https:";
+  porId("enlace-codigo").hidden = location.protocol !== "https:";
 
   function nodo(etiqueta, texto, clase) {
     const elemento = document.createElement(etiqueta);

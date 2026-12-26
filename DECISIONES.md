@@ -1,9 +1,18 @@
 # Decisiones del ejercicio
 
-**Arquitectura.** Compras fija el requisito y el tipo de cambio. Gemma propone citas. JavaScript valida valores, compara ofertas y genera preguntas por motivo. Gemma elige el tono del borrador. Las condiciones nuevas quedan para revisión humana y las tasas faltantes se muestran como pendientes de Compras.
+## Qué determina la comparación
 
-**Seguridad y errores.** El texto del proveedor se procesa como datos. Una cita insuficiente o un precio explícitamente provisional queda pendiente. Si falta una oferta, se detiene la comparación. Los borradores quedan para revisión y conservan la plantilla si falla la redacción. Las credenciales quedan en el servidor o en el entorno de consola.
+- **Potencia.** Solo se compara en la unidad y el régimen de la solicitud. Los **1.500 kVA PRP** de B requieren confirmar cuántos **kW COP** garantiza el equipo.
+- **Moneda y duplicados.** Se conserva la cotización original y se usa la tasa del comprador. Con la tasa ficticia de 1,10, los EUR 170.000 de C equivalen a USD 187.000. A2 registra su propia fuente y la oferta A de la que es copia.
+- **Recomendación.** Una opción se recomienda provisionalmente si es la única comparable o mejora al resto en precio o plazo sin empeorar el otro criterio. Una garantía faltante genera una consulta. Si Compras fijó un mínimo de garantía, el faltante afecta la elegibilidad.
 
-**Costos.** El caso original exacto y el JSON se procesan sin inferencia nueva. El texto cambiado usa Gemma con un cupo web de 10 consultas al modelo. Cada análisis puede usar una llamada de extracción y otra de redacción.
+## Seguridad y errores
 
-**Evaluaciones.** `node scripts/evals.mjs` ejecuta 40 casos sin inferencia. `--lista` muestra el catálogo y `--caso 07` ejecuta una prueba individual. Las correcciones de preguntas se guardan en Git como casos esperados y se verifican con `npm test`.
+- Las cotizaciones se tratan como datos. Gemma propone citas y frases de cortesía. El motor valida los valores, elige las preguntas y conserva cada borrador para revisión humana. Las credenciales permanecen en el servidor o en el entorno local de ejecución.
+- Una cita inválida o contradictoria deja el campo pendiente. El registro identifica el campo y conserva la línea conflictiva y la cita original cuando ambas están disponibles. Si falta una tasa, el importe no entra en la comparación en USD y Compras recibe el aviso.
+- Una extracción incompleta detiene el análisis de ese lote. Si falla la redacción, se conserva un borrador por plantilla. El texto admite 10 ofertas y 12.000 caracteres. El modo estructurado admite JSON de hasta 128 KiB.
+
+## Costos y reproducción
+
+- El caso original y el modo JSON funcionan sin inferencia nueva. Un caso de texto nuevo puede consumir una llamada de extracción y otra de redacción. La demo usa un cupo compartido de 10 llamadas. El contador se guarda en un Blob privado.
+- El CLI, la captura guardada y los 55 casos de evaluación se reproducen sin credenciales. Para ejecutar texto nuevo por consola, configura `RUNPOD_ENDPOINT_ID` y `RUNPOD_API_KEY` y ejecuta `node scripts/gemma.mjs cotizaciones.txt ejemplos/orinoco.json salida/gemma`.
