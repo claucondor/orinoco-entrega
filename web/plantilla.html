@@ -127,8 +127,64 @@
           <p id="contexto-comparacion">Revisa la decisión y las consultas que quedaron pendientes.</p>
         </div>
       </header>
+      <p id="error" class="aviso-error" role="alert" hidden></p>
+      <div id="resultado" hidden>
+        <section class="resumen" aria-labelledby="resumen">
+          <div>
+            <p class="contexto-resumen">Decisión provisional</p>
+            <h2 id="resumen"></h2>
+            <div id="diferencias"></div>
+            <p id="motivo"></p>
+            <a class="enlace-informe" href="#evidencia" data-informe-completo>Ver informe y evidencia <span aria-hidden="true">→</span></a>
+          </div>
+          <dl class="resumen-datos" id="resumen-metricas" aria-label="Datos de la oferta recomendada" hidden>
+            <div><dt>Precio total</dt><dd id="resumen-precio"></dd></div>
+            <div><dt>Entrega</dt><dd id="resumen-entrega"></dd></div>
+            <div><dt>Garantía</dt><dd id="resumen-garantia"></dd></div>
+          </dl>
+        </section>
+
+        <div id="aviso-aclaracion" class="aviso-aclaracion" role="status" hidden></div>
+        <section class="panel siguiente-paso" id="siguiente-paso" aria-labelledby="titulo-paso" hidden>
+          <div>
+            <h2 id="titulo-paso"></h2>
+            <p id="motivo-paso"></p>
+          </div>
+          <button type="button" class="primario" id="consulta-destacada"></button>
+        </section>
+        <div id="revision-compras" class="aviso-evidencia" hidden>
+          <strong>Pendientes de compras</strong>
+          <p id="aviso-condiciones" hidden>Hay condiciones comerciales que requieren revisión. <a href="#evidencia" data-informe-completo>Ver sus fuentes</a>.</p>
+          <ul id="tareas-comprador" hidden></ul>
+        </div>
+        <div class="mesa">
+          <section class="panel comparables" aria-labelledby="tabla-titulo">
+            <header class="panel-cabecera">
+              <h2 id="tabla-titulo">Ofertas evaluadas</h2>
+              <p id="tabla-resumen"></p>
+              <p class="requisitos-resumen">Potencia mínima <strong id="minimo"></strong><span id="condiciones"></span></p>
+            </header>
+            <table role="table" aria-label="Cotizaciones evaluadas">
+              <thead role="rowgroup">
+                <tr><th>Oferta</th><th>Potencia declarada</th><th>Precio en USD</th><th>Entrega</th><th>Garantía</th><th>Estado de comparación</th></tr>
+              </thead>
+              <tbody role="rowgroup" id="tabla"></tbody>
+            </table>
+          </section>
+
+          <section class="panel borradores" aria-labelledby="borradores-titulo">
+            <header class="panel-cabecera">
+              <h2 id="borradores-titulo">Consultas al proveedor</h2>
+              <p id="borradores-resumen"></p>
+            </header>
+            <div id="preguntas"></div>
+            <p id="sin-preguntas" class="mensaje-panel" hidden>Las ofertas evaluadas no necesitan aclaraciones del proveedor.</p>
+          </section>
+        </div>
+
+      </div>
       <details class="entrada" id="entrada-avanzada">
-        <summary>Opciones avanzadas de JSON</summary>
+        <summary>Inspeccionar o editar el JSON del caso</summary>
         <div class="entrada-acciones">
           <div class="configuracion">
             <label for="seleccionar-caso">Caso</label>
@@ -151,61 +207,6 @@
           <button class="primario" id="analizar" type="button">Evaluar este JSON</button>
         </div>
       </details>
-      <p id="error" class="aviso-error" role="alert" hidden></p>
-      <div id="resultado" hidden>
-        <section class="resumen" aria-labelledby="resumen">
-          <div>
-            <p class="contexto-resumen">Decisión provisional</p>
-            <h2 id="resumen"></h2>
-            <div id="diferencias"></div>
-            <p id="motivo"></p>
-            <div class="resumen-acciones">
-              <a class="boton enlace-informe" href="#evidencia" data-informe-completo>Ver informe y evidencia <span aria-hidden="true">→</span></a>
-              <button type="button" class="accion-resumen" id="consulta-destacada" hidden></button>
-            </div>
-          </div>
-          <dl class="resumen-datos" id="resumen-metricas" aria-label="Datos de la oferta recomendada" hidden>
-            <div><dt>Precio total</dt><dd id="resumen-precio"></dd></div>
-            <div><dt>Entrega</dt><dd id="resumen-entrega"></dd></div>
-            <div><dt>Garantía</dt><dd id="resumen-garantia"></dd></div>
-          </dl>
-        </section>
-
-        <div id="aviso-aclaracion" class="aviso-aclaracion" role="status" hidden></div>
-        <p id="aviso-condiciones" class="aviso-evidencia" hidden>Hay condiciones comerciales que requieren revisión. <a href="#evidencia" data-informe-completo>Ver sus fuentes</a>.</p>
-        <div id="pendientes-comprador" class="aviso-evidencia" hidden>
-          <strong>Pendientes de compras</strong>
-          <ul id="tareas-comprador"></ul>
-        </div>
-        <div class="mesa">
-          <section class="panel comparables" aria-labelledby="tabla-titulo">
-            <header class="panel-cabecera">
-              <h2 id="tabla-titulo">Ofertas evaluadas</h2>
-              <p id="tabla-resumen"></p>
-              <p class="requisitos-resumen">Potencia mínima <strong id="minimo"></strong><span id="condiciones"></span></p>
-            </header>
-            <table role="table" aria-label="Cotizaciones evaluadas">
-              <thead role="rowgroup">
-                <tr><th>Oferta</th><th>Potencia declarada</th><th>Precio en USD</th><th>Entrega</th><th>Garantía</th><th>Cumplimiento</th></tr>
-              </thead>
-              <tbody role="rowgroup" id="tabla"></tbody>
-            </table>
-            <div class="panel-pie">
-              <a href="#evidencia" data-informe-completo>Ver decisiones y fuentes <span aria-hidden="true">→</span></a>
-            </div>
-          </section>
-
-          <section class="panel borradores" aria-labelledby="borradores-titulo">
-            <header class="panel-cabecera">
-              <h2 id="borradores-titulo">Consultas al proveedor</h2>
-              <p id="borradores-resumen"></p>
-            </header>
-            <div id="preguntas"></div>
-            <p id="sin-preguntas" class="mensaje-panel" hidden>Las ofertas evaluadas no necesitan aclaraciones del proveedor.</p>
-          </section>
-        </div>
-
-      </div>
     </section>
 
     <section id="evidencia" data-vista aria-labelledby="titulo-evidencia" hidden>

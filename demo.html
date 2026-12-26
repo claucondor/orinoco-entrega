@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0n4UBrfdagJYdulsmlVueMjKrEWU42ygVKXxUf90fAs='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7w//7sw9uBI5JXuZBkgo5F19k+IQzO8PIAITSIqZB9o='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self'">
   <title>Orinoco · Revisión de cotizaciones</title>
   <style>:root {
   color-scheme: light;
@@ -69,7 +69,7 @@ button:hover, .boton:hover { background: #eaf2f2; }
 .primario:hover { background: #064b47; }
 .primario:disabled { opacity: .65; cursor: wait; }
 .texto-boton { background: transparent; border-color: transparent; color: var(--acento); }
-.entrada { margin-bottom: 15px; }
+.entrada { margin-top: 16px; }
 .entrada-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .archivo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .archivo:focus-within { outline: 3px solid #267968; outline-offset: 3px; }
@@ -96,9 +96,6 @@ textarea {
 #motivo, #diferencias p { margin-top: 4px; line-height: 1.5; }
 #diferencias { font-size: 14px; font-weight: 650; color: #bfeadf; }
 #motivo { max-width: 67ch; color: #d4e5e6; font-size: 13px; }
-.accion-resumen { margin-top: 9px; padding: 6px 8px; border-color: #638483; color: #e6f8f4; background: transparent; }
-.accion-resumen:hover { background: #25484b; }
-.accion-resumen:focus-visible { outline-color: #9fe0d4; }
 .resumen-datos {
   flex: 0 1 460px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
   background: #ffffff0a; border: 1px solid #ffffff35; border-radius: 11px;
@@ -110,9 +107,14 @@ textarea {
   margin: 4px 0 0; color: #fff; font-size: clamp(15px, 1.5vw, 20px); font-weight: 730;
   letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
-.resumen-acciones { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
-.enlace-informe { display: inline-block; margin-top: 9px; padding: 6px 10px; text-decoration: none; }
+.enlace-informe { display: inline-block; margin-top: 11px; color: #e6f8f4; font-size: 13px; }
 .enlace-informe:focus-visible { outline-color: #9fe0d4; }
+.siguiente-paso {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 11px 15px;
+  margin-bottom: 15px; padding: 15px 17px; border-left: 4px solid #b98325; background: #fffcf4;
+}
+.siguiente-paso h2 { font-size: 16px; letter-spacing: -.02em; }
+.siguiente-paso p { margin-top: 4px; color: var(--secundario); font-size: 13px; line-height: 1.45; }
 .requisitos-resumen strong { color: var(--tinta); }
 .mesa { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(285px, 1fr); align-items: start; gap: 15px; }
 .panel-cabecera { padding: 16px 17px 12px; }
@@ -135,18 +137,14 @@ th small { overflow-wrap: anywhere; }
 .estado[data-estado="pendiente"] { color: #624715; background: #fcecc9; }
 .estado[data-estado="no cumple"] { color: #793322; background: #f9e8e2; }
 .etiqueta-movil { display: none; }
-.panel-pie { padding: 10px 15px; font-size: 13px; }
-.panel-pie a { text-decoration: none; }
+.estado-comparacion { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .borradores .panel-cabecera { border-bottom: 1px solid #e3eaeb; }
 .pregunta { padding: 12px 15px; }
 .pregunta + .pregunta { border-top: 1px solid #e3eaeb; }
-.pregunta h3 { font-size: 14px; }
-.pregunta p, .pregunta ol { margin-top: 5px; color: #3c555b; font-size: 13px; line-height: 1.47; }
-.pregunta ol { margin-bottom: 0; padding-left: 20px; }
-.pregunta li + li { margin-top: 4px; }
 .mensaje-panel { padding: 4px 15px 12px; }
 details summary { padding: 9px 12px; color: var(--acento); font-size: 13px; font-weight: 650; }
-.carta { margin-top: 8px; border: 1px solid #dae5e4; border-radius: 6px; background: #f6f9f9; }
+.carta { border: 1px solid #dae5e4; border-radius: 8px; background: var(--superficie-suave); }
+.carta[open] > pre { border-top: 1px solid var(--borde); font: 13px/1.55 system-ui, sans-serif; }
 pre {
   max-height: 330px; margin: 0; overflow: auto; padding: 10px 12px;
   white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 ui-monospace, monospace;
@@ -271,14 +269,18 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
   .navegacion { width: 100%; order: 3; padding-bottom: 7px; }
   .navegacion a { padding: 9px 8px; font-size: 12px; }
   .encabezado { align-items: start; }
+  .siguiente-paso button { width: 100%; }
   .configuracion, select { width: 100%; min-width: 0; }
   table, tbody { display: block; min-width: 0; }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 6px; padding: 10px 12px; border-top: 1px solid #e3eaeb; }
+  tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; padding: 10px 12px; border-top: 1px solid #e3eaeb; }
   tbody th { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 7px; }
+  tbody td:last-child { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; }
+  tbody tr[data-duplicada] td:not(:last-child) { display: none; }
   tbody th, tbody td { min-width: 0; overflow-wrap: anywhere; border: 0; padding: 0; }
   tbody tr > :first-child, tbody tr > :last-child { padding-inline: 0; }
   .etiqueta-movil { display: block; margin-bottom: 1px; color: var(--secundario); font-size: 11px; font-weight: 650; }
+  tbody td:last-child small { max-width: none; }
   .informe-resumen, .documentos { grid-template-columns: 1fr; }
   .informe-resumen dl { padding: 8px 0 0; border-top: 1px solid var(--borde); border-left: 0; }
   .filtro-evidencia select { width: auto; }
@@ -422,8 +424,64 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
           <p id="contexto-comparacion">Revisa la decisión y las consultas que quedaron pendientes.</p>
         </div>
       </header>
+      <p id="error" class="aviso-error" role="alert" hidden></p>
+      <div id="resultado" hidden>
+        <section class="resumen" aria-labelledby="resumen">
+          <div>
+            <p class="contexto-resumen">Decisión provisional</p>
+            <h2 id="resumen"></h2>
+            <div id="diferencias"></div>
+            <p id="motivo"></p>
+            <a class="enlace-informe" href="#evidencia" data-informe-completo>Ver informe y evidencia <span aria-hidden="true">→</span></a>
+          </div>
+          <dl class="resumen-datos" id="resumen-metricas" aria-label="Datos de la oferta recomendada" hidden>
+            <div><dt>Precio total</dt><dd id="resumen-precio"></dd></div>
+            <div><dt>Entrega</dt><dd id="resumen-entrega"></dd></div>
+            <div><dt>Garantía</dt><dd id="resumen-garantia"></dd></div>
+          </dl>
+        </section>
+
+        <div id="aviso-aclaracion" class="aviso-aclaracion" role="status" hidden></div>
+        <section class="panel siguiente-paso" id="siguiente-paso" aria-labelledby="titulo-paso" hidden>
+          <div>
+            <h2 id="titulo-paso"></h2>
+            <p id="motivo-paso"></p>
+          </div>
+          <button type="button" class="primario" id="consulta-destacada"></button>
+        </section>
+        <div id="revision-compras" class="aviso-evidencia" hidden>
+          <strong>Pendientes de compras</strong>
+          <p id="aviso-condiciones" hidden>Hay condiciones comerciales que requieren revisión. <a href="#evidencia" data-informe-completo>Ver sus fuentes</a>.</p>
+          <ul id="tareas-comprador" hidden></ul>
+        </div>
+        <div class="mesa">
+          <section class="panel comparables" aria-labelledby="tabla-titulo">
+            <header class="panel-cabecera">
+              <h2 id="tabla-titulo">Ofertas evaluadas</h2>
+              <p id="tabla-resumen"></p>
+              <p class="requisitos-resumen">Potencia mínima <strong id="minimo"></strong><span id="condiciones"></span></p>
+            </header>
+            <table role="table" aria-label="Cotizaciones evaluadas">
+              <thead role="rowgroup">
+                <tr><th>Oferta</th><th>Potencia declarada</th><th>Precio en USD</th><th>Entrega</th><th>Garantía</th><th>Estado de comparación</th></tr>
+              </thead>
+              <tbody role="rowgroup" id="tabla"></tbody>
+            </table>
+          </section>
+
+          <section class="panel borradores" aria-labelledby="borradores-titulo">
+            <header class="panel-cabecera">
+              <h2 id="borradores-titulo">Consultas al proveedor</h2>
+              <p id="borradores-resumen"></p>
+            </header>
+            <div id="preguntas"></div>
+            <p id="sin-preguntas" class="mensaje-panel" hidden>Las ofertas evaluadas no necesitan aclaraciones del proveedor.</p>
+          </section>
+        </div>
+
+      </div>
       <details class="entrada" id="entrada-avanzada">
-        <summary>Opciones avanzadas de JSON</summary>
+        <summary>Inspeccionar o editar el JSON del caso</summary>
         <div class="entrada-acciones">
           <div class="configuracion">
             <label for="seleccionar-caso">Caso</label>
@@ -446,61 +504,6 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
           <button class="primario" id="analizar" type="button">Evaluar este JSON</button>
         </div>
       </details>
-      <p id="error" class="aviso-error" role="alert" hidden></p>
-      <div id="resultado" hidden>
-        <section class="resumen" aria-labelledby="resumen">
-          <div>
-            <p class="contexto-resumen">Decisión provisional</p>
-            <h2 id="resumen"></h2>
-            <div id="diferencias"></div>
-            <p id="motivo"></p>
-            <div class="resumen-acciones">
-              <a class="boton enlace-informe" href="#evidencia" data-informe-completo>Ver informe y evidencia <span aria-hidden="true">→</span></a>
-              <button type="button" class="accion-resumen" id="consulta-destacada" hidden></button>
-            </div>
-          </div>
-          <dl class="resumen-datos" id="resumen-metricas" aria-label="Datos de la oferta recomendada" hidden>
-            <div><dt>Precio total</dt><dd id="resumen-precio"></dd></div>
-            <div><dt>Entrega</dt><dd id="resumen-entrega"></dd></div>
-            <div><dt>Garantía</dt><dd id="resumen-garantia"></dd></div>
-          </dl>
-        </section>
-
-        <div id="aviso-aclaracion" class="aviso-aclaracion" role="status" hidden></div>
-        <p id="aviso-condiciones" class="aviso-evidencia" hidden>Hay condiciones comerciales que requieren revisión. <a href="#evidencia" data-informe-completo>Ver sus fuentes</a>.</p>
-        <div id="pendientes-comprador" class="aviso-evidencia" hidden>
-          <strong>Pendientes de compras</strong>
-          <ul id="tareas-comprador"></ul>
-        </div>
-        <div class="mesa">
-          <section class="panel comparables" aria-labelledby="tabla-titulo">
-            <header class="panel-cabecera">
-              <h2 id="tabla-titulo">Ofertas evaluadas</h2>
-              <p id="tabla-resumen"></p>
-              <p class="requisitos-resumen">Potencia mínima <strong id="minimo"></strong><span id="condiciones"></span></p>
-            </header>
-            <table role="table" aria-label="Cotizaciones evaluadas">
-              <thead role="rowgroup">
-                <tr><th>Oferta</th><th>Potencia declarada</th><th>Precio en USD</th><th>Entrega</th><th>Garantía</th><th>Cumplimiento</th></tr>
-              </thead>
-              <tbody role="rowgroup" id="tabla"></tbody>
-            </table>
-            <div class="panel-pie">
-              <a href="#evidencia" data-informe-completo>Ver decisiones y fuentes <span aria-hidden="true">→</span></a>
-            </div>
-          </section>
-
-          <section class="panel borradores" aria-labelledby="borradores-titulo">
-            <header class="panel-cabecera">
-              <h2 id="borradores-titulo">Consultas al proveedor</h2>
-              <p id="borradores-resumen"></p>
-            </header>
-            <div id="preguntas"></div>
-            <p id="sin-preguntas" class="mensaje-panel" hidden>Las ofertas evaluadas no necesitan aclaraciones del proveedor.</p>
-          </section>
-        </div>
-
-      </div>
     </section>
 
     <section id="evidencia" data-vista aria-labelledby="titulo-evidencia" hidden>
@@ -1160,15 +1163,18 @@ function iniciarPagina(motor, ejemplos, captura) {
   }
 
   function mostrar(resultado) {
-    porId("aviso-condiciones").hidden = !resultado.decisiones.some(({ regla }) => regla === "condición comercial");
-    porId("pendientes-comprador").hidden = resultado.pendientesComprador.length === 0;
+    const hayCondiciones = resultado.decisiones.some(({ regla }) => regla === "condición comercial");
+    const hayTareas = resultado.pendientesComprador.length !== 0;
+    porId("revision-compras").hidden = !hayCondiciones && !hayTareas;
+    porId("aviso-condiciones").hidden = !hayCondiciones;
+    porId("tareas-comprador").hidden = !hayTareas;
     porId("tareas-comprador").replaceChildren(...resultado.pendientesComprador.map((tarea) => nodo("li", tarea)));
     const admiteAclaraciones = ["orinoco", "gemma", "en-vivo", "solicitud", "simulacion", "variantes"].includes(selector.value);
     const descripcion = {
-      gemma: "Cotizaciones del ejercicio. Las reglas evalúan los datos verificados de la corrida guardada de Gemma.",
-      "en-vivo": "Gemma analizó el texto recién ingresado. Las reglas verificaron las citas y compararon las ofertas.",
-      solicitud: "Datos estructurados evaluados con los requisitos que ingresaste.",
-      simulacion: "Comparación actualizada con las respuestas ficticias registradas.",
+      gemma: "Caso original de Orinoco · Extracción guardada de Gemma",
+      "en-vivo": "Cotizaciones ingresadas · Extracción de Gemma en vivo",
+      solicitud: "Cotizaciones ingresadas · Datos estructurados",
+      simulacion: "Caso actualizado con aclaraciones ficticias",
     };
     porId("contexto-comparacion").textContent = descripcion[selector.value] ??
       "Revisa la decisión y las consultas que quedaron pendientes.";
@@ -1208,22 +1214,26 @@ function iniciarPagina(motor, ejemplos, captura) {
     porId("resumen-entrega").textContent = preferida ? `${preferida.entregaDias} días` : "";
     porId("resumen-garantia").textContent = preferida?.garantiaMeses == null ? "Por confirmar" : `${preferida.garantiaMeses} meses`;
     const total = resultado.ofertas.length;
-    const comparables = resultado.recomendacion.comparables.length;
+    const comparables = new Set(resultado.recomendacion.comparables);
     porId("tabla-resumen").textContent =
-      `${total} ${total === 1 ? "oferta" : "ofertas"} · ${comparables} ${comparables === 1 ? "comparable" : "comparables"}`;
+      `${total} ${total === 1 ? "oferta" : "ofertas"} · ${comparables.size} ${comparables.size === 1 ? "comparable" : "comparables"}`;
     const borradores = resultado.consultas.length;
     porId("borradores-resumen").textContent =
       `${borradores} ${borradores === 1 ? "borrador" : "borradores"} para revisión.`;
-    const conConsulta = new Set(resultado.consultas.map(({ oferta }) => oferta));
-    const prioritaria = resultado.ofertas.find((oferta) => oferta.estadoPotencia === "pendiente" && conConsulta.has(oferta.id));
+    const pendientePotencia = resultado.consultas.find(({ motivos }) => motivos.includes("potencia"));
+    const prioritaria = resultado.ofertas.find(({ id }) => id === pendientePotencia?.oferta);
     const consultaDestacada = porId("consulta-destacada");
-    consultaDestacada.hidden = !prioritaria;
-    if (prioritaria && admiteAclaraciones) {
-      consultaDestacada.textContent = `Probar aclaración de ${prioritaria.id} →`;
-      consultaDestacada.onclick = () => abrirAclaracion(prioritaria, resultado.consultas.find(({ oferta }) => oferta === prioritaria.id));
-    } else if (prioritaria) {
-      consultaDestacada.textContent = `Revisar borrador de ${prioritaria.id} →`;
-      consultaDestacada.onclick = () => abrirBorrador(prioritaria.id);
+    porId("siguiente-paso").hidden = !prioritaria;
+    if (prioritaria) {
+      porId("titulo-paso").textContent = `Confirma la potencia de la oferta ${prioritaria.id}`;
+      const { potencia } = resultado.solicitud;
+      porId("motivo-paso").textContent = prioritaria.potencia?.valor != null && prioritaria.potencia.unidad && prioritaria.potencia.regimen
+        ? `Declara ${potenciaVisible(prioritaria.potencia)} y la solicitud exige ${potenciaVisible(potencia)}. Queda pendiente de comparación.`
+        : `Falta verificar su potencia en ${potencia.unidad} ${potencia.regimen} para poder compararla.`;
+      consultaDestacada.textContent = admiteAclaraciones
+        ? `Probar aclaración de ${prioritaria.id}` : `Revisar borrador de ${prioritaria.id}`;
+      consultaDestacada.onclick = admiteAclaraciones
+        ? () => abrirAclaracion(prioritaria, pendientePotencia) : () => abrirBorrador(prioritaria.id);
     }
     const diferencias = resultado.recomendacion.diferencias.map((diferencia) => {
       const precio = diferencia.ahorroUSD === "0.00" ? "mismo precio" : `${importe(diferencia.ahorroUSD, "USD")} menos`;
@@ -1234,6 +1244,7 @@ function iniciarPagina(motor, ejemplos, captura) {
     porId("tabla").replaceChildren(...resultado.ofertas.map((oferta) => {
       const fila = nodo("tr");
       if (oferta.id === preferida?.id) fila.dataset.recomendada = "true";
+      if (oferta.copiaDe) fila.dataset.duplicada = "true";
       const id = nodo("th", oferta.id);
       id.scope = "row";
       const fuente = nodo("small");
@@ -1250,28 +1261,33 @@ function iniciarPagina(motor, ejemplos, captura) {
       if (oferta.precio?.moneda && oferta.precio.moneda !== "USD") {
         precio.append(nodo("small", importe(oferta.precio.importe, oferta.precio.moneda)));
       }
-      const estadoActual = oferta.estadoOferta ?? oferta.estadoPotencia;
-      const estado = nodo("span", estadoActual[0].toUpperCase() + estadoActual.slice(1), "estado");
-      estado.dataset.estado = estadoActual;
+      let estado = "Pendiente";
+      let tono = "pendiente";
+      if (comparables.has(oferta.id)) {
+        estado = oferta.id === preferida?.id ? "Recomendada" : "Comparable";
+        tono = "cumple";
+      } else if (oferta.copiaDe) {
+        estado = "Duplicada";
+        tono = "duplicada";
+      } else if (oferta.estadoOferta === "no cumple") {
+        estado = "No cumple";
+        tono = "no cumple";
+      }
       const veredicto = nodo("td");
-      veredicto.append(estado);
-      if (oferta.estadoPotencia === "pendiente") {
+      const distintivo = nodo("span", estado, "estado estado-comparacion");
+      distintivo.dataset.estado = tono;
+      veredicto.append(distintivo);
+      if (tono === "pendiente" && oferta.estadoPotencia === "pendiente") {
         const { unidad, regimen } = resultado.solicitud.potencia;
         veredicto.append(nodo("small", `Confirmar ${unidad} ${regimen}`));
       }
+      if (oferta.copiaDe) veredicto.append(nodo("small", `Copia de ${oferta.copiaDe}`));
       if (!oferta.copiaDe && oferta.precioUSD === null) precio.append(nodo("small", "Precio en USD pendiente"));
-      if (conConsulta.has(oferta.id)) {
-        const abrir = nodo("button", "Ver borrador", "ver-consulta");
-        abrir.type = "button";
-        abrir.setAttribute("aria-label", `Ver borrador de ${oferta.id}`);
-        abrir.addEventListener("click", () => abrirBorrador(oferta.id));
-        veredicto.append(abrir);
-      }
       const datos = [
-        ["Potencia", nodo("td", oferta.copiaDe ? `Copia de ${oferta.copiaDe}` : potenciaVisible(oferta.potencia))],
-        ["Precio", precio],
+        ["Potencia", nodo("td", oferta.copiaDe ? "—" : potenciaVisible(oferta.potencia))],
+        ["Precio en USD", precio],
         ["Entrega", nodo("td", oferta.entregaDias == null ? "—" : `${oferta.entregaDias} días`)],
-        ["Garantía", nodo("td", oferta.copiaDe ? "—" : oferta.garantiaMeses == null ? "Pendiente" : `${oferta.garantiaMeses} meses`)],
+        ["Garantía", nodo("td", oferta.copiaDe ? "—" : oferta.garantiaMeses == null ? "Sin informar" : `${oferta.garantiaMeses} meses`)],
         ["Estado", veredicto],
       ];
       fila.append(id);
@@ -1285,20 +1301,17 @@ function iniciarPagina(motor, ejemplos, captura) {
     }));
     porId("preguntas").replaceChildren(...resultado.consultas.map((consulta) => {
       const tarjeta = nodo("article", null, "pregunta");
-      const lista = nodo("ol");
-      lista.append(...consulta.preguntas.map((pregunta) => nodo("li", pregunta)));
-      tarjeta.append(nodo("h3", `Oferta ${consulta.oferta}`));
       const oferta = resultado.ofertas.find(({ id }) => id === consulta.oferta);
-      if (oferta.estadoPotencia === "pendiente") tarjeta.append(nodo("p", oferta.motivoPotencia));
-      tarjeta.append(lista);
       const detalle = nodo("details", null, "carta");
       detalle.id = `carta-${consulta.oferta}`;
-      detalle.append(nodo("summary", "Abrir borrador"), nodo("pre", textoConsulta(consulta)));
+      const cantidad = consulta.preguntas.length;
+      detalle.append(nodo("summary", `Oferta ${consulta.oferta} · ${cantidad} ${cantidad === 1 ? "pregunta" : "preguntas"}`),
+        nodo("pre", textoConsulta(consulta)));
       tarjeta.append(detalle);
-      if (admiteAclaraciones && (oferta.estadoPotencia === "pendiente" || oferta.garantiaMeses === null)) {
-        const boton = nodo("button", "Registrar aclaración", "registrar-aclaracion");
+      if (admiteAclaraciones && oferta !== prioritaria && (oferta.estadoPotencia === "pendiente" || oferta.garantiaMeses === null)) {
+        const boton = nodo("button", "Simular respuesta", "registrar-aclaracion");
         boton.type = "button";
-        boton.setAttribute("aria-label", `Registrar aclaración de ${consulta.oferta}`);
+        boton.setAttribute("aria-label", `Simular respuesta de ${consulta.oferta}`);
         boton.addEventListener("click", () => abrirAclaracion(oferta, consulta));
         tarjeta.append(boton);
       }

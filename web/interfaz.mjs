@@ -190,15 +190,18 @@ function iniciarPagina(motor, ejemplos, captura) {
   }
 
   function mostrar(resultado) {
-    porId("aviso-condiciones").hidden = !resultado.decisiones.some(({ regla }) => regla === "condición comercial");
-    porId("pendientes-comprador").hidden = resultado.pendientesComprador.length === 0;
+    const hayCondiciones = resultado.decisiones.some(({ regla }) => regla === "condición comercial");
+    const hayTareas = resultado.pendientesComprador.length !== 0;
+    porId("revision-compras").hidden = !hayCondiciones && !hayTareas;
+    porId("aviso-condiciones").hidden = !hayCondiciones;
+    porId("tareas-comprador").hidden = !hayTareas;
     porId("tareas-comprador").replaceChildren(...resultado.pendientesComprador.map((tarea) => nodo("li", tarea)));
     const admiteAclaraciones = ["orinoco", "gemma", "en-vivo", "solicitud", "simulacion", "variantes"].includes(selector.value);
     const descripcion = {
-      gemma: "Cotizaciones del ejercicio. Las reglas evalúan los datos verificados de la corrida guardada de Gemma.",
-      "en-vivo": "Gemma analizó el texto recién ingresado. Las reglas verificaron las citas y compararon las ofertas.",
-      solicitud: "Datos estructurados evaluados con los requisitos que ingresaste.",
-      simulacion: "Comparación actualizada con las respuestas ficticias registradas.",
+      gemma: "Caso original de Orinoco · Extracción guardada de Gemma",
+      "en-vivo": "Cotizaciones ingresadas · Extracción de Gemma en vivo",
+      solicitud: "Cotizaciones ingresadas · Datos estructurados",
+      simulacion: "Caso actualizado con aclaraciones ficticias",
     };
     porId("contexto-comparacion").textContent = descripcion[selector.value] ??
       "Revisa la decisión y las consultas que quedaron pendientes.";
@@ -238,22 +241,26 @@ function iniciarPagina(motor, ejemplos, captura) {
     porId("resumen-entrega").textContent = preferida ? `${preferida.entregaDias} días` : "";
     porId("resumen-garantia").textContent = preferida?.garantiaMeses == null ? "Por confirmar" : `${preferida.garantiaMeses} meses`;
     const total = resultado.ofertas.length;
-    const comparables = resultado.recomendacion.comparables.length;
+    const comparables = new Set(resultado.recomendacion.comparables);
     porId("tabla-resumen").textContent =
-      `${total} ${total === 1 ? "oferta" : "ofertas"} · ${comparables} ${comparables === 1 ? "comparable" : "comparables"}`;
+      `${total} ${total === 1 ? "oferta" : "ofertas"} · ${comparables.size} ${comparables.size === 1 ? "comparable" : "comparables"}`;
     const borradores = resultado.consultas.length;
     porId("borradores-resumen").textContent =
       `${borradores} ${borradores === 1 ? "borrador" : "borradores"} para revisión.`;
-    const conConsulta = new Set(resultado.consultas.map(({ oferta }) => oferta));
-    const prioritaria = resultado.ofertas.find((oferta) => oferta.estadoPotencia === "pendiente" && conConsulta.has(oferta.id));
+    const pendientePotencia = resultado.consultas.find(({ motivos }) => motivos.includes("potencia"));
+    const prioritaria = resultado.ofertas.find(({ id }) => id === pendientePotencia?.oferta);
     const consultaDestacada = porId("consulta-destacada");
-    consultaDestacada.hidden = !prioritaria;
-    if (prioritaria && admiteAclaraciones) {
-      consultaDestacada.textContent = `Probar aclaración de ${prioritaria.id} →`;
-      consultaDestacada.onclick = () => abrirAclaracion(prioritaria, resultado.consultas.find(({ oferta }) => oferta === prioritaria.id));
-    } else if (prioritaria) {
-      consultaDestacada.textContent = `Revisar borrador de ${prioritaria.id} →`;
-      consultaDestacada.onclick = () => abrirBorrador(prioritaria.id);
+    porId("siguiente-paso").hidden = !prioritaria;
+    if (prioritaria) {
+      porId("titulo-paso").textContent = `Confirma la potencia de la oferta ${prioritaria.id}`;
+      const { potencia } = resultado.solicitud;
+      porId("motivo-paso").textContent = prioritaria.potencia?.valor != null && prioritaria.potencia.unidad && prioritaria.potencia.regimen
+        ? `Declara ${potenciaVisible(prioritaria.potencia)} y la solicitud exige ${potenciaVisible(potencia)}. Queda pendiente de comparación.`
+        : `Falta verificar su potencia en ${potencia.unidad} ${potencia.regimen} para poder compararla.`;
+      consultaDestacada.textContent = admiteAclaraciones
+        ? `Probar aclaración de ${prioritaria.id}` : `Revisar borrador de ${prioritaria.id}`;
+      consultaDestacada.onclick = admiteAclaraciones
+        ? () => abrirAclaracion(prioritaria, pendientePotencia) : () => abrirBorrador(prioritaria.id);
     }
     const diferencias = resultado.recomendacion.diferencias.map((diferencia) => {
       const precio = diferencia.ahorroUSD === "0.00" ? "mismo precio" : `${importe(diferencia.ahorroUSD, "USD")} menos`;
@@ -264,6 +271,7 @@ function iniciarPagina(motor, ejemplos, captura) {
     porId("tabla").replaceChildren(...resultado.ofertas.map((oferta) => {
       const fila = nodo("tr");
       if (oferta.id === preferida?.id) fila.dataset.recomendada = "true";
+      if (oferta.copiaDe) fila.dataset.duplicada = "true";
       const id = nodo("th", oferta.id);
       id.scope = "row";
       const fuente = nodo("small");
@@ -280,28 +288,33 @@ function iniciarPagina(motor, ejemplos, captura) {
       if (oferta.precio?.moneda && oferta.precio.moneda !== "USD") {
         precio.append(nodo("small", importe(oferta.precio.importe, oferta.precio.moneda)));
       }
-      const estadoActual = oferta.estadoOferta ?? oferta.estadoPotencia;
-      const estado = nodo("span", estadoActual[0].toUpperCase() + estadoActual.slice(1), "estado");
-      estado.dataset.estado = estadoActual;
+      let estado = "Pendiente";
+      let tono = "pendiente";
+      if (comparables.has(oferta.id)) {
+        estado = oferta.id === preferida?.id ? "Recomendada" : "Comparable";
+        tono = "cumple";
+      } else if (oferta.copiaDe) {
+        estado = "Duplicada";
+        tono = "duplicada";
+      } else if (oferta.estadoOferta === "no cumple") {
+        estado = "No cumple";
+        tono = "no cumple";
+      }
       const veredicto = nodo("td");
-      veredicto.append(estado);
-      if (oferta.estadoPotencia === "pendiente") {
+      const distintivo = nodo("span", estado, "estado estado-comparacion");
+      distintivo.dataset.estado = tono;
+      veredicto.append(distintivo);
+      if (tono === "pendiente" && oferta.estadoPotencia === "pendiente") {
         const { unidad, regimen } = resultado.solicitud.potencia;
         veredicto.append(nodo("small", `Confirmar ${unidad} ${regimen}`));
       }
+      if (oferta.copiaDe) veredicto.append(nodo("small", `Copia de ${oferta.copiaDe}`));
       if (!oferta.copiaDe && oferta.precioUSD === null) precio.append(nodo("small", "Precio en USD pendiente"));
-      if (conConsulta.has(oferta.id)) {
-        const abrir = nodo("button", "Ver borrador", "ver-consulta");
-        abrir.type = "button";
-        abrir.setAttribute("aria-label", `Ver borrador de ${oferta.id}`);
-        abrir.addEventListener("click", () => abrirBorrador(oferta.id));
-        veredicto.append(abrir);
-      }
       const datos = [
-        ["Potencia", nodo("td", oferta.copiaDe ? `Copia de ${oferta.copiaDe}` : potenciaVisible(oferta.potencia))],
-        ["Precio", precio],
+        ["Potencia", nodo("td", oferta.copiaDe ? "—" : potenciaVisible(oferta.potencia))],
+        ["Precio en USD", precio],
         ["Entrega", nodo("td", oferta.entregaDias == null ? "—" : `${oferta.entregaDias} días`)],
-        ["Garantía", nodo("td", oferta.copiaDe ? "—" : oferta.garantiaMeses == null ? "Pendiente" : `${oferta.garantiaMeses} meses`)],
+        ["Garantía", nodo("td", oferta.copiaDe ? "—" : oferta.garantiaMeses == null ? "Sin informar" : `${oferta.garantiaMeses} meses`)],
         ["Estado", veredicto],
       ];
       fila.append(id);
@@ -315,20 +328,17 @@ function iniciarPagina(motor, ejemplos, captura) {
     }));
     porId("preguntas").replaceChildren(...resultado.consultas.map((consulta) => {
       const tarjeta = nodo("article", null, "pregunta");
-      const lista = nodo("ol");
-      lista.append(...consulta.preguntas.map((pregunta) => nodo("li", pregunta)));
-      tarjeta.append(nodo("h3", `Oferta ${consulta.oferta}`));
       const oferta = resultado.ofertas.find(({ id }) => id === consulta.oferta);
-      if (oferta.estadoPotencia === "pendiente") tarjeta.append(nodo("p", oferta.motivoPotencia));
-      tarjeta.append(lista);
       const detalle = nodo("details", null, "carta");
       detalle.id = `carta-${consulta.oferta}`;
-      detalle.append(nodo("summary", "Abrir borrador"), nodo("pre", textoConsulta(consulta)));
+      const cantidad = consulta.preguntas.length;
+      detalle.append(nodo("summary", `Oferta ${consulta.oferta} · ${cantidad} ${cantidad === 1 ? "pregunta" : "preguntas"}`),
+        nodo("pre", textoConsulta(consulta)));
       tarjeta.append(detalle);
-      if (admiteAclaraciones && (oferta.estadoPotencia === "pendiente" || oferta.garantiaMeses === null)) {
-        const boton = nodo("button", "Registrar aclaración", "registrar-aclaracion");
+      if (admiteAclaraciones && oferta !== prioritaria && (oferta.estadoPotencia === "pendiente" || oferta.garantiaMeses === null)) {
+        const boton = nodo("button", "Simular respuesta", "registrar-aclaracion");
         boton.type = "button";
-        boton.setAttribute("aria-label", `Registrar aclaración de ${consulta.oferta}`);
+        boton.setAttribute("aria-label", `Simular respuesta de ${consulta.oferta}`);
         boton.addEventListener("click", () => abrirAclaracion(oferta, consulta));
         tarjeta.append(boton);
       }
