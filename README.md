@@ -24,13 +24,24 @@ npm test
 node scripts/evals.mjs
 ```
 
-El CLI escribe `reporte.md`, `decisiones.json` y `consulta-proveedores.txt`. El caso base, la captura guardada y las pruebas se ejecutan sin credenciales. También puedes abrir [demo.html](demo.html) directamente y usar JSON. `npm run build` regenera la página a partir del motor y la interfaz.
+El CLI escribe `reporte.md`, `decisiones.json` y `consulta-proveedores.txt`. También puedes abrir [demo.html](demo.html) directamente y usar JSON. `npm run build` regenera la página a partir del motor y la interfaz.
+
+**Reproducción local.** `--reproducir` vuelve a validar una respuesta guardada de Gemma y genera el informe en tu equipo, sin credenciales ni inferencia nueva. Para procesar texto nuevo, la integración incluida usa RunPod. El flujo recibe un proveedor de inferencia intercambiable, por lo que se puede añadir un adaptador para un modelo alojado localmente.
 
 ## Cómo funciona
 
-1. Compras fija potencia, restricciones opcionales y tasa de cambio. En modo texto, Gemma propone citas de las cotizaciones. El modo JSON recibe los datos ya estructurados.
-2. Las reglas verifican las citas, registran duplicados y faltantes, y comparan potencia, precio y plazo. La potencia se compara en la unidad y el régimen exigidos.
-3. Las reglas redactan las preguntas. Gemma puede elegir frases de un conjunto permitido. La adjudicación y el envío quedan a cargo de Compras.
+```mermaid
+flowchart TD
+    Solicitud["Requisitos y tasa de cambio"] --> Reglas
+    Texto["Cotizaciones en texto"] --> Gemma["Gemma propone citas"]
+    Gemma --> Citas["Verificación de citas y campos"]
+    Citas --> Reglas
+    JSON["Cotizaciones en JSON"] --> Reglas["Reglas de compra y comparación"]
+    Reglas --> Informe["Reporte y registro de decisiones"]
+    Reglas --> Borrador["Borradores de consulta para revisión"]
+```
+
+Las reglas detectan duplicados y faltantes, y comparan la potencia en la unidad y el régimen exigidos. También seleccionan las preguntas de aclaración. Gemma puede elegir frases de un conjunto permitido para el borrador. La adjudicación y el envío quedan a cargo de Compras.
 
 La suite contiene **55 casos**, con 51 pruebas controladas y 4 capturas reales. `node scripts/evals.mjs --caso 55 --json` muestra una corrida con una instrucción del proveedor, un precio provisional y una corrección de potencia. Cada hallazgo permite revisar su fuente.
 
