@@ -4,7 +4,7 @@ function iniciarPagina(motor, ejemplos, captura) {
   const editor = porId("entrada-json");
   const selector = porId("seleccionar-caso");
   const filtroEvidencia = porId("filtrar-evidencia");
-  const formatos = new Intl.NumberFormat("es", { useGrouping: "always" });
+  const formatos = new Intl.NumberFormat("es", { useGrouping: "always", maximumFractionDigits: 20 });
   const original = ejemplos.orinoco;
   let entradaActiva = null;
   let evidenciaActiva = null;
@@ -31,6 +31,11 @@ function iniciarPagina(motor, ejemplos, captura) {
     const [entero, decimal = ""] = valor.split(".");
     const centavos = decimal.padEnd(2, "0");
     return `${moneda} ${formatos.format(BigInt(entero))}${centavos === "00" ? "" : "," + centavos}`;
+  }
+
+  function potenciaVisible(potencia) {
+    if (potencia?.valor == null) return textoPotencia(potencia);
+    return textoPotencia({ ...potencia, valor: formatos.format(potencia.valor) });
   }
 
   function abrirBorrador(id) {
@@ -131,7 +136,7 @@ function iniciarPagina(motor, ejemplos, captura) {
     evidenciaActiva = resultado;
     porId("informe-decision").textContent = porId("resumen").textContent;
     porId("informe-motivo").textContent = resultado.recomendacion.motivo;
-    porId("informe-requisito").textContent = [textoPotencia(resultado.solicitud.potencia), ...condiciones].join(" · ");
+    porId("informe-requisito").textContent = [potenciaVisible(resultado.solicitud.potencia), ...condiciones].join(" · ");
     porId("informe-comparables").textContent = resultado.recomendacion.comparables.join(", ") || "Ninguna";
     porId("informe-diferencias").replaceChildren(...diferencias.map((texto) => nodo("li", texto)));
     porId("informe-compras").replaceChildren(...resultado.pendientesComprador.map((tarea) => nodo("li", tarea)));
@@ -189,20 +194,21 @@ function iniciarPagina(motor, ejemplos, captura) {
       }
       aviso.append(nodo("span", registro));
     }
-    porId("minimo").textContent = textoPotencia(resultado.solicitud.potencia);
+    porId("minimo").textContent = potenciaVisible(resultado.solicitud.potencia);
     const condiciones = [];
     if (resultado.solicitud.plazoMaxDias !== null) condiciones.push(`Entrega ≤ ${resultado.solicitud.plazoMaxDias} días`);
     if (resultado.solicitud.garantiaMinMeses !== null) condiciones.push(`Garantía ≥ ${resultado.solicitud.garantiaMinMeses} meses`);
-    porId("condiciones").textContent = condiciones.join(" · ");
+    porId("condiciones").textContent = condiciones.length ? ` · ${condiciones.join(" · ")}` : "";
     porId("resumen").textContent = resultado.recomendacion.oferta
       ? `Oferta ${resultado.recomendacion.oferta} recomendada`
       : "Sin recomendación automática";
     porId("motivo").textContent = resultado.recomendacion.motivo;
     porId("motivo").hidden = resultado.recomendacion.diferencias.length !== 0;
     const preferida = resultado.ofertas.find(({ id }) => id === resultado.recomendacion.oferta);
-    const resumenPrecio = porId("resumen-precio");
-    resumenPrecio.hidden = !preferida;
-    resumenPrecio.querySelector("strong").textContent = preferida ? importe(preferida.precioUSD, "USD") : "";
+    porId("resumen-metricas").hidden = !preferida;
+    porId("resumen-precio").textContent = preferida ? importe(preferida.precioUSD, "USD") : "";
+    porId("resumen-entrega").textContent = preferida ? `${preferida.entregaDias} días` : "";
+    porId("resumen-garantia").textContent = preferida?.garantiaMeses == null ? "Por confirmar" : `${preferida.garantiaMeses} meses`;
     const total = resultado.ofertas.length;
     const comparables = resultado.recomendacion.comparables.length;
     porId("tabla-resumen").textContent =
@@ -264,7 +270,7 @@ function iniciarPagina(motor, ejemplos, captura) {
         veredicto.append(abrir);
       }
       const datos = [
-        ["Potencia", nodo("td", oferta.copiaDe ? `Copia de ${oferta.copiaDe}` : textoPotencia(oferta.potencia))],
+        ["Potencia", nodo("td", oferta.copiaDe ? `Copia de ${oferta.copiaDe}` : potenciaVisible(oferta.potencia))],
         ["Precio", precio],
         ["Entrega", nodo("td", oferta.entregaDias == null ? "—" : `${oferta.entregaDias} días`)],
         ["Garantía", nodo("td", oferta.copiaDe ? "—" : oferta.garantiaMeses == null ? "Pendiente" : `${oferta.garantiaMeses} meses`)],

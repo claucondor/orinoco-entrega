@@ -30,14 +30,31 @@
       <header class="encabezado portada">
         <div>
           <h1 id="titulo-solicitud" tabindex="-1">Evaluar cotizaciones de un generador</h1>
-          <p>Carga un ejemplo o ingresa tus cotizaciones. Ajusta los requisitos y compara las ofertas.</p>
+          <p>Revisa la solicitud y las ofertas recibidas. Puedes probar el caso de Orinoco o ingresar otras cotizaciones.</p>
         </div>
       </header>
 
-      <form id="formulario-solicitud">
+      <form id="formulario-solicitud" class="panel expediente-compra">
+        <div class="carga-compra">
+          <div>
+            <label for="compra-ejemplo">Ejemplo</label>
+            <select id="compra-ejemplo">
+              <option value="orinoco">Caso de Orinoco</option>
+              <option value="variantes">Plazo y garantía</option>
+              <option value="propio">Caso propio</option>
+            </select>
+          </div>
+          <div>
+            <label for="compra-formato">Formato de las cotizaciones</label>
+            <select id="compra-formato">
+              <option value="texto">Texto con Gemma</option>
+              <option value="json">JSON con reglas</option>
+            </select>
+          </div>
+        </div>
         <div class="entrada-compra">
-          <section class="panel datos-compra" aria-labelledby="titulo-requisito">
-            <h2 id="titulo-requisito">Solicitud de compra</h2>
+          <section class="datos-compra" aria-labelledby="titulo-requisito">
+            <h2 id="titulo-requisito">Requisitos de compra</h2>
             <div class="campos-compra">
               <label>Potencia mínima (kW COP) <input type="number" id="compra-potencia" min="0.01" step="0.01" required></label>
               <label>Plazo máximo (días) <input type="number" id="compra-plazo" min="0" step="1" placeholder="Sin límite"></label>
@@ -45,24 +62,10 @@
               <label>Tasa EUR a USD <input type="number" id="compra-cambio" min="0.000001" step="0.000001" placeholder="Opcional"></label>
             </div>
           </section>
-          <section class="panel fuentes-compra" aria-labelledby="titulo-fuentes">
-            <h2 id="titulo-fuentes">Cotizaciones</h2>
-            <div class="carga-compra">
-              <div>
-                <label for="compra-ejemplo">Ejemplo</label>
-                <select id="compra-ejemplo">
-                  <option value="orinoco">Caso de Orinoco</option>
-                  <option value="variantes">Plazo y garantía</option>
-                  <option value="propio">Caso propio</option>
-                </select>
-              </div>
-              <div>
-                <label for="compra-formato">Formato</label>
-                <select id="compra-formato">
-                  <option value="texto">Texto con Gemma</option>
-                  <option value="json">JSON con reglas</option>
-                </select>
-              </div>
+          <section class="fuentes-compra" aria-labelledby="titulo-fuentes">
+            <div class="cabecera-cotizaciones">
+              <h2 id="titulo-fuentes">Cotizaciones recibidas</h2>
+              <label class="boton archivo compra-archivo"><input type="file" id="compra-archivo" accept=".txt,text/plain">Cargar archivo</label>
             </div>
             <div id="compra-texto-panel">
               <label for="compra-texto">Texto de las cotizaciones</label>
@@ -74,7 +77,6 @@
               <textarea id="compra-json" spellcheck="false" aria-describedby="compra-json-ayuda"></textarea>
               <p id="compra-json-ayuda">Edita la lista de ofertas con sus fuentes. Se procesa en el navegador.</p>
             </div>
-            <label class="boton archivo compra-archivo"><input type="file" id="compra-archivo" accept=".txt,text/plain">Cargar archivo</label>
           </section>
         </div>
         <div class="procesar-compra">
@@ -162,11 +164,11 @@
               <button type="button" class="accion-resumen" id="consulta-destacada" hidden></button>
             </div>
           </div>
-          <div class="resumen-datos">
-            <p>Potencia mínima <strong id="minimo"></strong></p>
-            <p id="condiciones"></p>
-            <p id="resumen-precio" hidden>Precio de la oferta <strong></strong></p>
-          </div>
+          <dl class="resumen-datos" id="resumen-metricas" aria-label="Datos de la oferta recomendada" hidden>
+            <div><dt>Precio total</dt><dd id="resumen-precio"></dd></div>
+            <div><dt>Entrega</dt><dd id="resumen-entrega"></dd></div>
+            <div><dt>Garantía</dt><dd id="resumen-garantia"></dd></div>
+          </dl>
         </section>
 
         <div id="aviso-aclaracion" class="aviso-aclaracion" role="status" hidden></div>
@@ -180,6 +182,7 @@
             <header class="panel-cabecera">
               <h2 id="tabla-titulo">Ofertas evaluadas</h2>
               <p id="tabla-resumen"></p>
+              <p class="requisitos-resumen">Potencia mínima <strong id="minimo"></strong><span id="condiciones"></span></p>
             </header>
             <table role="table" aria-label="Cotizaciones evaluadas">
               <thead role="rowgroup">
