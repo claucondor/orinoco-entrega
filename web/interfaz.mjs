@@ -566,11 +566,13 @@ function iniciarPagina(motor, ejemplos, captura) {
         controles.forEach((control) => { control.disabled = true; });
         estadoCompra.textContent = "Gemma está leyendo las cotizaciones. Si RunPod arranca un trabajador, puede tomar unos minutos.";
         const respuesta = await fetch("/api/procesar", {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: "POST", headers: { "Content-Type": "application/json", "X-Espera-Gemma": "1" },
           body: JSON.stringify({ texto: textoCompra.value, requisitos }),
         });
-        const datos = await respuesta.json().catch(() => ({}));
-        if (!respuesta.ok) throw new Error(datos.error ?? "El análisis en vivo no respondió. Puedes reintentar o usar JSON con reglas.");
+        const datos = await respuesta.json().catch(() => null);
+        if (!respuesta.ok || !datos || datos.error) {
+          throw new Error(datos?.error ?? "El análisis en vivo no respondió. Puedes reintentar o usar JSON con reglas.");
+        }
         corridaEnVivo = datos;
         selector.querySelector('option[value="en-vivo"]').hidden = false;
         selector.value = "en-vivo";

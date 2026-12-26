@@ -41,6 +41,22 @@ export function crearProcesador({ obtenerProveedor, reservar }) {
     if (!ejecutar) {
       return respuesta.status(503).json({ error: "Gemma en vivo aún no está configurado para esta demo. Puedes usar los datos estructurados." });
     }
+    const mantenerConexion = peticion.headers["x-espera-gemma"] === "1";
+    let pulso;
+    if (mantenerConexion) {
+      respuesta.setHeader("Content-Type", "application/json; charset=utf-8");
+      respuesta.setHeader("Cache-Control", "no-store, no-transform");
+      // El JSON permite espacios antes del objeto final.
+      const enviarPulso = () => {
+        if (!respuesta.destroyed) respuesta.write(" ".repeat(2048) + "\n");
+      };
+      enviarPulso();
+      pulso = setInterval(enviarPulso, 10_000);
+    }
+    const enviar = (estado, datos) => {
+      if (!mantenerConexion) return respuesta.status(estado).json(datos);
+      if (!respuesta.destroyed) return respuesta.end(JSON.stringify(datos));
+    };
     try {
       const inferir = async (solicitud) => {
         const disponible = await reservar().catch(() => { throw new ErrorDeCupo(false); });
@@ -48,14 +64,16 @@ export function crearProcesador({ obtenerProveedor, reservar }) {
         return ejecutar(solicitud);
       };
       const { entrada, resultado, captura } = await analizarConIA(texto, configuracion, inferir, fuente);
-      return respuesta.status(200).json({
+      return enviar(200, {
         entrada, resultado, texto,
         extraccion: captura.extraccion.datos,
         redaccion: captura.redaccion?.datos ?? null,
       });
     } catch (error) {
-      if (error instanceof ErrorDeCupo) return respuesta.status(error.estado).json({ error: error.message });
-      return respuesta.status(502).json({ error: "Gemma no entregó una extracción verificable. Revisa el formato o prueba datos estructurados." });
+      if (error instanceof ErrorDeCupo) return enviar(error.estado, { error: error.message });
+      return enviar(502, { error: "Gemma no entregó una extracción verificable. Revisa el formato o prueba datos estructurados." });
+    } finally {
+      clearInterval(pulso);
     }
   };
 }

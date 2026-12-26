@@ -52,6 +52,29 @@ test("una entrada inválida y un cupo agotado se detienen antes de llamar a RunP
   assert.equal(llamadas, 0);
 });
 
+test("el navegador recibe un pulso mientras espera la extracción", async () => {
+  const partes = [];
+  const { promise, resolve } = Promise.withResolvers();
+  const procesar = crearProcesador({
+    obtenerProveedor: () => () => promise,
+    reservar: async () => true,
+  });
+  const pendiente = procesar({
+    method: "POST",
+    headers: { "content-type": "application/json", "x-espera-gemma": "1" },
+    body: { texto, requisitos },
+  }, {
+    setHeader() {},
+    write(parte) { partes.push(parte); },
+    end(parte) { partes.push(parte); },
+  });
+  const pulso = partes.join("");
+  resolve(salida);
+  await pendiente;
+  assert.match(pulso, /^\s+$/);
+  assert.equal(JSON.parse(partes.join("")).resultado.recomendacion.oferta, "Nueva");
+});
+
 test("diez reservas concurrentes son el máximo permitido", async () => {
   let actual = null;
   const almacen = {
