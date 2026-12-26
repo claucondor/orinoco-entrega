@@ -1,5 +1,9 @@
 # Decisiones del ejercicio
 
+## Arquitectura y elección del stack
+
+Elegí JavaScript para compartir el motor de reglas entre el navegador, la consola y la función de Vercel que procesa cotizaciones con Gemma. Así, el revisor puede abrir `demo.html`, probar sus datos en JSON sin levantar un servidor y ejecutar las mismas reglas por consola. Vercel aloja la demo y recibe las solicitudes de texto nuevo, con las credenciales de RunPod del lado del servidor.
+
 ## Qué determina la comparación
 
 - **Potencia.** Solo se compara en la unidad y el régimen de la solicitud. Los **1.500 kVA PRP** de B requieren confirmar cuántos **kW COP** garantiza el equipo.
