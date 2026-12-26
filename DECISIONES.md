@@ -2,9 +2,9 @@
 
 ## Arquitectura y elección del stack
 
-Elegí JavaScript para compartir el motor de reglas entre el navegador, la consola y la función de Vercel que procesa cotizaciones con Gemma. Así, el revisor puede abrir `demo.html`, probar sus datos en JSON sin levantar un servidor y ejecutar las mismas reglas por consola. Vercel aloja la demo y recibe las solicitudes de texto nuevo, con las credenciales de RunPod del lado del servidor.
+Elegí JavaScript para compartir el motor de reglas entre el navegador, la consola y la función de Vercel. Así, el revisor puede abrir `demo.html`, probar sus datos en JSON sin levantar un servidor y ejecutar las mismas reglas por consola.
 
-Para mantener el ejercicio sencillo, concentré la revisión en un expediente con entradas de texto o JSON. Las reglas comparan las ofertas y producen el reporte y los borradores. Gemma se usa en la extracción de texto libre y puede ayudar con la redacción.
+Cuando la cotización llega en JSON, las reglas son suficientes. Para texto libre, un modelo pequeño propone los campos y sus citas de origen. El motor verifica esas citas, aplica los requisitos de compra y decide qué aclaraciones hacen falta. La demo usa inferencia alojada para texto nuevo y una respuesta guardada para reproducir el caso original localmente.
 
 ## Qué determina la comparación
 
@@ -14,7 +14,7 @@ Para mantener el ejercicio sencillo, concentré la revisión en un expediente co
 
 ## Seguridad y errores
 
-- Las cotizaciones se tratan como datos. Gemma propone citas y frases de cortesía. El motor valida los valores, elige las preguntas y conserva cada borrador para revisión humana. Las credenciales permanecen en el servidor o en el entorno local de ejecución.
+- Las cotizaciones se tratan como datos. El motor fija las preguntas y deja cada borrador para revisión humana. El modelo puede aportar frases de cortesía de un conjunto permitido. Las credenciales permanecen en el servidor o en el entorno local de ejecución.
 - Una cita inválida o contradictoria deja el campo pendiente. El registro identifica el campo y conserva la línea conflictiva y la cita original cuando ambas están disponibles. Si falta una tasa, el importe no entra en la comparación en USD y Compras recibe el aviso.
 - Una extracción incompleta detiene el análisis de ese lote. Si falla la redacción, se conserva un borrador por plantilla. El texto admite 10 ofertas y 12.000 caracteres. El modo estructurado admite JSON de hasta 128 KiB.
 - El ejercicio verifica las citas contra las cotizaciones ficticias. En una compra real, Compras verificaría por separado la identidad del proveedor y confirmaría las especificaciones con la documentación del fabricante.
