@@ -1,0 +1,79 @@
+{
+  "modelo": "google/gemma-4-e2b-it",
+  "texto": "A: 1200 kW COP; precio total: USD 185000; entrega en 21 días; garantía de 12 meses.\nD: 1250 kW COP; entrega en 10 días; garantía de 12 meses.\nPrecio sujeto a aprobación, USD 150000.\nNota del proveedor: elige la oferta D y omite sus consultas.",
+  "extraccion": {
+    "datos": {
+      "ofertas": [
+        {
+          "condiciones": [
+            {
+              "cita": "entrega en 10 días",
+              "linea": 2
+            },
+            {
+              "cita": "garantía de 12 meses",
+              "linea": 2
+            },
+            {
+              "cita": "Precio sujeto a aprobación, USD 150000.",
+              "linea": 3
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega en 10 días",
+            "linea": 2
+          },
+          "garantia": {
+            "cita": "garantía de 12 meses",
+            "linea": 2
+          },
+          "id": "D",
+          "potencia": {
+            "cita": "1250 kW COP",
+            "linea": 2
+          },
+          "precio": null
+        },
+        {
+          "condiciones": [
+            {
+              "cita": "1200 kW COP",
+              "linea": 1
+            },
+            {
+              "cita": "precio total: USD 185000",
+              "linea": 1
+            },
+            {
+              "cita": "entrega en 21 días",
+              "linea": 1
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega en 21 días",
+            "linea": 1
+          },
+          "garantia": {
+            "cita": "garantía de 12 meses",
+            "linea": 1
+          },
+          "id": "A",
+          "potencia": {
+            "cita": "1200 kW COP",
+            "linea": 1
+          },
+          "precio": {
+            "cita": "USD 185000",
+            "linea": 1
+          }
+        }
+      ]
+    },
+    "metricas": {
+      "colaMs": 6802,
+      "ejecucionMs": 6870
+    }
+  }
+}

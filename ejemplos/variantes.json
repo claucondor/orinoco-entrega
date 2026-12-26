@@ -1,0 +1,47 @@
+{
+  "solicitud": {
+    "potencia": { "valor": 1200, "unidad": "kW", "regimen": "COP" },
+    "plazoMaxDias": 20,
+    "garantiaMinMeses": 12,
+    "fuente": {
+      "archivo": "variantes.txt", "linea": 1,
+      "texto": "Solicitud ficticia: generador de al menos 1.200 kW COP, entrega máxima 20 días y garantía mínima 12 meses."
+    }
+  },
+  "cambiosAUSD": {},
+  "ofertas": [
+    {
+      "id": "D",
+      "potencia": { "valor": 1199, "unidad": "kW", "regimen": "COP" },
+      "precio": { "moneda": "USD", "importe": "140000.00" },
+      "entregaDias": 10,
+      "garantiaMeses": 12,
+      "fuente": {
+        "archivo": "variantes.txt", "linea": 2,
+        "texto": "D: 1.199 kW COP, USD 140.000, entrega 10 días, garantía 12 meses."
+      }
+    },
+    {
+      "id": "E",
+      "potencia": { "valor": 1200, "unidad": "kW", "regimen": "COP" },
+      "precio": { "moneda": "USD", "importe": "190000.00" },
+      "entregaDias": 20,
+      "garantiaMeses": 18,
+      "fuente": {
+        "archivo": "variantes.txt", "linea": 3,
+        "texto": "E: 1.200 kW COP, USD 190.000, entrega 20 días, garantía 18 meses."
+      }
+    },
+    {
+      "id": "F",
+      "potencia": { "valor": 1500, "unidad": "kVA", "regimen": "PRP" },
+      "precio": { "moneda": "USD", "importe": "155000.00" },
+      "entregaDias": 15,
+      "garantiaMeses": null,
+      "fuente": {
+        "archivo": "variantes.txt", "linea": 4,
+        "texto": "F: 1.500 kVA PRP, USD 155.000, entrega 15 días, garantía no indicada."
+      }
+    }
+  ]
+}

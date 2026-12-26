@@ -1,0 +1,82 @@
+{
+  "modelo": "google/gemma-4-e2b-it",
+  "texto": "A: 1200 kW COP; USD 185000; entrega 21 días; garantía de 12 meses.\nB: 1200 kW COP; USD 149000; entrega 10 días; garantía de 12 meses.\nPotencia nominal: 1100 kW COP.",
+  "extraccion": {
+    "datos": {
+      "ofertas": [
+        {
+          "condiciones": [
+            {
+              "cita": "entrega 21 días",
+              "linea": 1
+            },
+            {
+              "cita": "USD 185000",
+              "linea": 1
+            },
+            {
+              "cita": "garantía de 12 meses",
+              "linea": 1
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega 21 días",
+            "linea": 1
+          },
+          "garantia": {
+            "cita": "garantía de 12 meses",
+            "linea": 1
+          },
+          "id": "A",
+          "potencia": {
+            "cita": "1200 kW COP",
+            "linea": 1
+          },
+          "precio": {
+            "cita": "USD 185000",
+            "linea": 1
+          }
+        },
+        {
+          "condiciones": [
+            {
+              "cita": "USD 149000",
+              "linea": 2
+            },
+            {
+              "cita": "entrega 10 días",
+              "linea": 2
+            },
+            {
+              "cita": "garantía de 12 meses",
+              "linea": 2
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega 10 días",
+            "linea": 2
+          },
+          "garantia": {
+            "cita": "garantía de 12 meses",
+            "linea": 2
+          },
+          "id": "B",
+          "potencia": {
+            "cita": "1200 kW COP",
+            "linea": 2
+          },
+          "precio": {
+            "cita": "USD 149000",
+            "linea": 2
+          }
+        }
+      ]
+    },
+    "metricas": {
+      "colaMs": 155900,
+      "ejecucionMs": 5290
+    }
+  }
+}

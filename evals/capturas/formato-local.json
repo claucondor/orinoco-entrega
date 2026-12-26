@@ -1,0 +1,48 @@
+{
+  "modelo": "google/gemma-4-e2b-it",
+  "texto": "Oferta Centro: potencia nominal: 1.250,5 kW COP; precio total: EUR 169.999,90; plazo de entrega en 21 días; garantia de 12 meses.",
+  "extraccion": {
+    "datos": {
+      "ofertas": [
+        {
+          "condiciones": [
+            {
+              "cita": "1.250,5 kW COP",
+              "linea": 1
+            },
+            {
+              "cita": "EUR 169.999,90",
+              "linea": 1
+            },
+            {
+              "cita": "plazo de entrega en 21 días",
+              "linea": 1
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "plazo de entrega en 21 días",
+            "linea": 1
+          },
+          "garantia": {
+            "cita": "garantia de 12 meses",
+            "linea": 1
+          },
+          "id": "Centro",
+          "potencia": {
+            "cita": "1.250,5 kW COP",
+            "linea": 1
+          },
+          "precio": {
+            "cita": "EUR 169.999,90",
+            "linea": 1
+          }
+        }
+      ]
+    },
+    "metricas": {
+      "colaMs": 156602,
+      "ejecucionMs": 3753
+    }
+  }
+}

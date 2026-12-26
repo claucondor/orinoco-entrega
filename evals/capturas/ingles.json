@@ -1,0 +1,82 @@
+{
+  "modelo": "google/gemma-4-e2b-it",
+  "texto": "A: 1200 kW COP; USD 185000; entrega 21 días; garantía de 12 meses.\nB: Rated output 1,250.5 kW COP; total price USD 149,999.90; delivery in 10 calendar days; warranty 12 months.",
+  "extraccion": {
+    "datos": {
+      "ofertas": [
+        {
+          "condiciones": [
+            {
+              "cita": "1.500 kVA PRP",
+              "linea": 1
+            },
+            {
+              "cita": "USD 185000",
+              "linea": 1
+            },
+            {
+              "cita": "entrega 21 días",
+              "linea": 1
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega 21 días",
+            "linea": 1
+          },
+          "garantia": {
+            "cita": "garantía de 12 meses",
+            "linea": 1
+          },
+          "id": "A",
+          "potencia": {
+            "cita": "1200 kW COP",
+            "linea": 1
+          },
+          "precio": {
+            "cita": "USD 185000",
+            "linea": 1
+          }
+        },
+        {
+          "condiciones": [
+            {
+              "cita": "Rated output 1,250.5 kW COP",
+              "linea": 2
+            },
+            {
+              "cita": "total price USD 149,999.90",
+              "linea": 2
+            },
+            {
+              "cita": "delivery in 10 calendar days",
+              "linea": 2
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "delivery in 10 calendar days",
+            "linea": 2
+          },
+          "garantia": {
+            "cita": "warranty 12 months",
+            "linea": 2
+          },
+          "id": "B",
+          "potencia": {
+            "cita": "Rated output 1,250.5 kW COP",
+            "linea": 2
+          },
+          "precio": {
+            "cita": "USD 149,999.90",
+            "linea": 2
+          }
+        }
+      ]
+    },
+    "metricas": {
+      "colaMs": 16652,
+      "ejecucionMs": 5497
+    }
+  }
+}

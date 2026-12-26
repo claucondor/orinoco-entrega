@@ -1,0 +1,20 @@
+{
+  "plazo_en_dias_habiles": {
+    "captura": "entrega-y-garantia",
+    "oferta": "C",
+    "observado": "Preguntar por el plazo en días no resuelve si la entrega se expresa en días hábiles o calendario.",
+    "esperado": {
+      "motivo": "entrega",
+      "pregunta": "¿Podrían confirmar el plazo de entrega en días calendario?"
+    }
+  },
+  "tasa_a_cargo_de_compras": {
+    "caso": "orinoco",
+    "oferta": "C",
+    "observado": "Al quitar la tasa de EUR a USD queda un bloqueo en la bitácora que Compras debe resolver.",
+    "esperado": {
+      "tarea": "Ingresa el tipo de cambio de EUR a USD para comparar las ofertas en esa moneda.",
+      "motivosProveedor": ["garantia"]
+    }
+  }
+}

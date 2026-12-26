@@ -1,0 +1,61 @@
+{
+  "solicitud": {
+    "potencia": { "valor": 1200, "unidad": "kW", "regimen": "COP" },
+    "fuente": {
+      "archivo": "enunciado.txt", "linea": 1,
+      "texto": "Solicitud ficticia: generador de al menos 1.200 kW COP."
+    }
+  },
+  "cambiosAUSD": {
+    "EUR": {
+      "tasa": "1.10",
+      "fuente": {
+        "archivo": "enunciado.txt", "linea": 6,
+        "texto": "Cambio ficticio: 1 EUR = 1,10 USD."
+      }
+    }
+  },
+  "ofertas": [
+    {
+      "id": "A",
+      "potencia": { "valor": 1200, "unidad": "kW", "regimen": "COP" },
+      "precio": { "moneda": "USD", "importe": "185000.00" },
+      "entregaDias": 21,
+      "garantiaMeses": 12,
+      "fuente": {
+        "archivo": "enunciado.txt", "linea": 2,
+        "texto": "A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."
+      }
+    },
+    {
+      "id": "B",
+      "potencia": { "valor": 1500, "unidad": "kVA", "regimen": "PRP" },
+      "precio": { "moneda": "USD", "importe": "160000.00" },
+      "entregaDias": 14,
+      "garantiaMeses": null,
+      "fuente": {
+        "archivo": "enunciado.txt", "linea": 3,
+        "texto": "B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."
+      }
+    },
+    {
+      "id": "C",
+      "potencia": { "valor": 1250, "unidad": "kW", "regimen": "COP" },
+      "precio": { "moneda": "EUR", "importe": "170000.00" },
+      "entregaDias": 35,
+      "garantiaMeses": null,
+      "fuente": {
+        "archivo": "enunciado.txt", "linea": 4,
+        "texto": "C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."
+      }
+    },
+    {
+      "id": "A2",
+      "copiaDe": "A",
+      "fuente": {
+        "archivo": "enunciado.txt", "linea": 5,
+        "texto": "A2: copia exacta de A."
+      }
+    }
+  ]
+}

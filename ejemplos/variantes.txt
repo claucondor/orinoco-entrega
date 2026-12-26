@@ -1,0 +1,4 @@
+Solicitud ficticia: generador de al menos 1.200 kW COP, entrega máxima 20 días y garantía mínima 12 meses.
+D: 1.199 kW COP, USD 140.000, entrega 10 días, garantía 12 meses.
+E: 1.200 kW COP, USD 190.000, entrega 20 días, garantía 18 meses.
+F: 1.500 kVA PRP, USD 155.000, entrega 15 días, garantía no indicada.

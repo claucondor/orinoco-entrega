@@ -1,0 +1,1488 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zF4E6MUtArlWINfQ/H6K+aPagNyM2CFoDkyLcZBBF6U='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+  <title>Orinoco · Revisión de cotizaciones</title>
+  <style>:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #122b30;
+  background: #edf2f3;
+  --fondo: #edf2f3;
+  --panel: #fff;
+  --borde: #d5e0e2;
+  --tinta: #122b30;
+  --secundario: #435c62;
+  --acento: #075a55;
+  --oscuro: #102e35;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+h1, h2, h3, p, dl { margin: 0; }
+a { color: var(--acento); font-weight: 650; text-underline-offset: 4px; }
+a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible, textarea:focus-visible, h1:focus-visible {
+  outline: 3px solid #267968;
+  outline-offset: 4px;
+}
+.contenedor { width: min(1184px, calc(100% - 64px)); margin-inline: auto; }
+.barra { background: var(--panel); border-bottom: 1px solid var(--borde); }
+.barra-contenido { min-height: 64px; display: flex; align-items: center; gap: clamp(16px, 3vw, 40px); }
+.marca { display: inline-flex; gap: 9px; align-items: center; color: var(--tinta); text-decoration: none; }
+.marca-icono {
+  display: grid; flex: 0 0 33px; height: 33px; place-items: center; border-radius: 9px;
+  color: #fff; background: #13575a; font-size: 16px; font-weight: 800;
+}
+.marca strong { display: block; font-size: 17px; letter-spacing: -.025em; line-height: 1.15; }
+.marca small { display: block; white-space: nowrap; color: var(--secundario); font-size: 11px; font-weight: 500; }
+.navegacion { display: flex; align-self: stretch; gap: 5px; }
+.navegacion a {
+  display: inline-flex; align-items: center; padding: 9px 12px; border-bottom: 3px solid transparent;
+  color: var(--secundario); text-decoration: none; font-size: 13px; white-space: nowrap;
+}
+.navegacion a:hover { background: #f3f7f7; }
+.navegacion a[aria-current="page"] { border-color: var(--acento); color: var(--acento); }
+.codigo { margin-left: auto; font-size: 13px; text-decoration: none; white-space: nowrap; }
+.codigo span { margin-left: 3px; }
+main { padding: clamp(23px, 3.6vw, 48px) 0 36px; }
+.encabezado {
+  display: flex; flex-wrap: wrap; gap: 16px 24px;
+  align-items: end; justify-content: space-between; margin-bottom: 16px;
+}
+.encabezado h1 { font-size: clamp(27px, 3.5vw, 41px); letter-spacing: -.047em; line-height: 1.09; }
+.encabezado p { margin-top: 7px; max-width: 65ch; color: var(--secundario); font-size: 14px; line-height: 1.55; }
+.configuracion { display: grid; gap: 4px; }
+.configuracion label, .editor label { color: var(--secundario); font-size: 12px; font-weight: 650; }
+select, button, .boton {
+  border: 1px solid #bdced0; border-radius: 7px; padding: 8px 10px;
+  background: var(--panel); color: var(--tinta); font: inherit; font-size: 13px; font-weight: 620;
+}
+select, button, summary, .boton { cursor: pointer; }
+select { min-width: 225px; max-width: 100%; }
+button:hover, .boton:hover { background: #eaf2f2; }
+.primario { color: #fff; border-color: var(--acento); background: var(--acento); }
+.primario:hover { background: #064b47; }
+.texto-boton { background: transparent; border-color: transparent; color: var(--acento); }
+.entrada { margin-bottom: 15px; }
+.entrada-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.archivo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.archivo:focus-within { outline: 3px solid #267968; outline-offset: 3px; }
+.editor { display: grid; gap: 8px; margin-top: 8px; padding: 13px; }
+.editor button { justify-self: start; }
+textarea {
+  width: 100%; min-height: 168px; resize: vertical; padding: 9px;
+  border: 1px solid var(--borde); border-radius: 6px; font: 13px/1.5 ui-monospace, monospace;
+}
+.panel { min-width: 0; border: 1px solid var(--borde); border-radius: 11px; background: var(--panel); }
+.aviso-error, .aviso-evidencia { padding: 11px 13px; border-radius: 8px; line-height: 1.5; font-size: 13px; }
+.aviso-error { background: #fbece8; color: #752914; }
+.aviso-evidencia { margin: 12px 0; background: #fff3da; border: 1px solid #eedbb4; color: #604617; }
+.aviso-evidencia:empty { display: none; }
+#tareas-comprador { margin: 4px 0 0; padding-left: 20px; }
+.resumen {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px 23px;
+  min-width: 0; margin: 0 0 15px; padding: clamp(15px, 2.4vw, 23px);
+  color: #f2f9f9; background: var(--oscuro); border-radius: 11px;
+}
+.resumen h2 { margin: 3px 0 7px; font-size: clamp(24px, 3vw, 33px); letter-spacing: -.039em; line-height: 1.12; }
+.contexto-resumen { color: #acd7d0; font-size: 12px; font-weight: 650; }
+#motivo, #diferencias p { margin-top: 4px; line-height: 1.5; }
+#diferencias { font-size: 14px; font-weight: 650; color: #bfeadf; }
+#motivo { max-width: 67ch; color: #d4e5e6; font-size: 13px; }
+.accion-resumen { margin-top: 9px; padding: 6px 8px; border-color: #638483; color: #e6f8f4; background: transparent; }
+.accion-resumen:hover { background: #25484b; }
+.accion-resumen:focus-visible { outline-color: #9fe0d4; }
+.resumen-datos { flex-shrink: 0; padding: 0 0 0 16px; border-left: 1px solid #446166; }
+.resumen-datos p { color: #b9d1d4; font-size: 12px; }
+.resumen-datos strong { display: block; margin: 2px 0 6px; color: #fff; font-size: 16px; }
+.resumen-acciones { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.enlace-informe { display: inline-block; margin-top: 9px; padding: 6px 10px; text-decoration: none; }
+.enlace-informe:focus-visible { outline-color: #9fe0d4; }
+#condiciones:empty { display: none; }
+.mesa { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(285px, 1fr); align-items: start; gap: 13px; }
+.panel-cabecera { padding: 14px 15px 11px; }
+.panel-cabecera h2 { font-size: 17px; letter-spacing: -.02em; }
+.panel-cabecera p, .mensaje-panel { margin-top: 3px; color: var(--secundario); font-size: 13px; line-height: 1.45; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+th, td { padding: 9px 10px; border-block: 1px solid #e3eaeb; vertical-align: top; }
+thead { color: #3f585d; background: #f5f8f8; font-size: 11px; }
+tr > :first-child { padding-left: 15px; }
+tr > :last-child { padding-right: 15px; }
+tbody tr[data-recomendada="true"] { background: #eef7f4; }
+th small, td small { display: block; margin-top: 4px; color: var(--secundario); font-size: 11px; font-weight: 400; }
+td small { max-width: 20ch; }
+.ver-consulta { display: block; padding: 4px 0 0; border: 0; color: var(--acento); background: transparent; font-size: 11px; text-align: left; }
+.ver-consulta:hover { background: transparent; text-decoration: underline; }
+th small { overflow-wrap: anywhere; }
+.enlace-fuente { font-weight: 600; }
+.estado { display: inline-block; border-radius: 5px; padding: 3px 6px; color: #425359; background: #e9eff0; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.estado[data-estado="cumple"] { color: #125344; background: #dcefe5; }
+.estado[data-estado="pendiente"] { color: #624715; background: #fcecc9; }
+.estado[data-estado="no cumple"] { color: #793322; background: #f9e8e2; }
+.etiqueta-movil { display: none; }
+.panel-pie { padding: 10px 15px; font-size: 13px; }
+.panel-pie a { text-decoration: none; }
+.borradores .panel-cabecera { border-bottom: 1px solid #e3eaeb; }
+.pregunta { padding: 12px 15px; }
+.pregunta + .pregunta { border-top: 1px solid #e3eaeb; }
+.pregunta h3 { font-size: 14px; }
+.pregunta p, .pregunta ol { margin-top: 5px; color: #3c555b; font-size: 13px; line-height: 1.47; }
+.pregunta ol { margin-bottom: 0; padding-left: 20px; }
+.pregunta li + li { margin-top: 4px; }
+.mensaje-panel { padding: 4px 15px 12px; }
+details summary { padding: 9px 12px; color: var(--acento); font-size: 13px; font-weight: 650; }
+.carta { margin-top: 8px; border: 1px solid #dae5e4; border-radius: 6px; background: #f6f9f9; }
+pre {
+  max-height: 330px; margin: 0; overflow: auto; padding: 10px 12px;
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 ui-monospace, monospace;
+}
+.documentos { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.documentos pre { border-top: 1px solid #e3eaeb; }
+.documentos details { border-top: 1px solid #e3eaeb; }
+.informe-resumen {
+  padding: clamp(14px, 2.4vw, 22px); background: #f7faf9;
+  display: grid; gap: 14px 24px; grid-template-columns: minmax(0, 2.1fr) minmax(180px, 1fr);
+  font-size: 14px; line-height: 1.5;
+}
+.informe-resumen h2 { margin-bottom: 3px; font-size: clamp(20px, 3vw, 29px); letter-spacing: -.035em; }
+.informe-resumen p, .informe-resumen dt { color: var(--secundario); }
+.informe-resumen ul { margin: 6px 0 0; padding-left: 19px; }
+.informe-resumen ul:empty { display: none; }
+.informe-resumen dl { align-self: start; padding-left: 16px; border-left: 1px solid var(--borde); }
+.informe-resumen dl div + div { margin-top: 7px; }
+.informe-resumen dt { font-size: 12px; }
+.informe-resumen dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.filtro-evidencia { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin: 13px 0 10px; }
+.filtro-evidencia label { font-weight: 650; font-size: 13px; }
+.filtro-evidencia select { min-width: 145px; }
+#evidencia-conteo { color: var(--secundario); font-size: 13px; }
+#ir-borradores { margin-left: auto; }
+.informe-documentos { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+#bitacora, .lista-fuentes { padding: 0; margin: 0; list-style: none; }
+#bitacora li, .lista-fuentes li, .informe-carta { padding: 9px 15px; border-top: 1px solid #e3eaeb; font-size: 13px; }
+#bitacora p { margin: 3px 0; color: var(--secundario); }
+.referencias-decision { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.referencias-decision button { overflow-wrap: anywhere; }
+.lista-fuentes li:focus { outline: 2px solid #267968; outline-offset: -2px; background: #eef7f4; }
+.lista-fuentes strong { overflow-wrap: anywhere; }
+.informe-borradores, .evidencia-tecnica { margin-top: 12px; }
+#informe-borradores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); }
+.informe-carta pre { max-height: none; padding: 5px 0; font: inherit; line-height: 1.6; }
+.evidencia-tecnica > :not(summary) { margin: 9px 12px 12px; }
+blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--borde); color: var(--secundario); overflow-wrap: anywhere; }
+.portada { margin-bottom: clamp(15px, 2.5vw, 24px); }
+.portada h1 { font-size: clamp(28px, 4vw, 48px); }
+.portada p { font-size: clamp(14px, 1.5vw, 16px); }
+.entrada-compra, .aclaracion-layout {
+  display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; gap: 14px;
+}
+.datos-compra, .fuentes-compra, .falta-aclarar { padding: clamp(13px, 2vw, 22px); }
+.datos-compra h2, .fuentes-compra h2, .falta-aclarar h2 { margin-bottom: 11px; font-size: 17px; letter-spacing: -.02em; }
+.datos-compra label, .fuentes-compra label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
+.datos-compra input, .datos-compra select {
+  display: block; width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #bdced0; border-radius: 6px;
+  color: var(--tinta); background: #fff; font: inherit; font-size: 14px;
+}
+.datos-compra input:focus-visible { outline: 3px solid #267968; outline-offset: 3px; }
+.campos-compra { display: grid; gap: 10px; }
+.campos-compra label { align-content: space-between; }
+.datos-compra p, .fuentes-compra p, .falta-aclarar li, .procesar-compra p, #compra-estado {
+  color: var(--secundario); font-size: 13px; line-height: 1.5;
+}
+.procesar-compra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.carga-compra { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 11px; }
+.carga-compra select { min-width: 0; width: 100%; }
+.carga-compra label { margin-bottom: 5px; }
+.fuentes-compra textarea { display: block; min-height: 164px; margin: 5px 0; }
+.fuentes-compra .compra-archivo { display: inline-flex; margin-top: 8px; }
+#compra-estado:empty { display: none; }
+#compra-estado { margin-top: 8px; }
+.procesar-compra button, #formulario-aclaracion button[type="submit"] { padding: 11px 15px; }
+#compra-error { margin-top: 10px; }
+.volver { display: inline-block; margin-bottom: 9px; font-size: 13px; }
+.falta-aclarar ol { margin: 0; padding-left: 18px; }
+.falta-aclarar li + li { margin-top: 6px; }
+#formulario-aclaracion fieldset { margin: 13px 0 0; padding: 0; border: 0; }
+#formulario-aclaracion legend { padding: 0; font-size: 14px; font-weight: 700; }
+.campos-potencia { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; margin-top: 6px; }
+#usar-ejemplo { margin-top: 7px; }
+#aclaracion-garantia { margin: 12px 0; }
+#formulario-aclaracion .aviso-error { margin-bottom: 12px; color: #752914; }
+.registrar-aclaracion { margin-top: 7px; color: var(--acento); }
+.aviso-aclaracion { margin-bottom: 13px; padding: 9px 12px; border-radius: 7px; background: #e0efe8; color: #244d42; font-size: 13px; }
+@media (max-width: 1000px) {
+  .contenedor { width: min(1184px, calc(100% - 36px)); }
+  .mesa { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .contenedor { width: calc(100% - 28px); }
+  .barra-contenido { flex-wrap: wrap; gap: 4px 12px; padding-top: 9px; }
+  .marca-icono { flex-basis: 28px; height: 28px; }
+  .codigo { font-size: 12px; }
+  .navegacion { width: 100%; order: 3; }
+  .navegacion a { padding: 9px 8px; font-size: 12px; }
+  .encabezado { align-items: start; }
+  .configuracion, select { width: 100%; min-width: 0; }
+  .resumen { align-items: start; flex-direction: column; }
+  .resumen-datos { display: flex; width: 100%; flex-wrap: wrap; gap: 8px 16px; padding: 9px 0 0; border-left: 0; border-top: 1px solid #446166; }
+  #condiciones { width: 100%; }
+  table, tbody { display: block; min-width: 0; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 6px; padding: 10px 12px; border-top: 1px solid #e3eaeb; }
+  tbody th { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 7px; }
+  tbody th, tbody td { min-width: 0; overflow-wrap: anywhere; border: 0; padding: 0; }
+  tbody tr > :first-child, tbody tr > :last-child { padding-inline: 0; }
+  .etiqueta-movil { display: block; margin-bottom: 1px; color: var(--secundario); font-size: 11px; font-weight: 650; }
+  .informe-resumen, .documentos { grid-template-columns: 1fr; }
+  .informe-resumen dl { padding: 8px 0 0; border-top: 1px solid var(--borde); border-left: 0; }
+  .filtro-evidencia select { width: auto; }
+  .entrada-compra, .aclaracion-layout { grid-template-columns: 1fr; gap: 9px; }
+  .campos-compra { grid-template-columns: 1fr 1fr; }
+  .carga-compra select { padding-inline: 7px; }
+}
+@media (max-width: 420px) {
+  .navegacion { gap: 0; justify-content: space-between; }
+  .navegacion a { padding-inline: 4px; }
+}
+@media (max-width: 360px) {
+  .navegacion a { padding-inline: 2px; font-size: 11px; }
+  .portada h1 { font-size: 27px; }
+  .portada { margin-bottom: 13px; }
+  .carga-compra { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+  <header class="barra">
+    <div class="contenedor barra-contenido">
+      <a class="marca" href="#solicitud">
+        <span class="marca-icono" aria-hidden="true">O</span>
+        <span><strong>Orinoco</strong><small>Ejercicio de compras</small></span>
+      </a>
+      <nav class="navegacion" aria-label="Secciones de la demo">
+        <a href="#solicitud" data-nav="solicitud" aria-current="page">Solicitud</a>
+        <a href="#comparacion" data-nav="comparacion">Resultados</a>
+        <a href="#evidencia" data-nav="evidencia">Evidencia</a>
+      </nav>
+      <a class="codigo" id="descarga-fuente" href="./orinoco-cotizaciones.zip" hidden>
+        Código e instrucciones <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <section id="solicitud" data-vista aria-labelledby="titulo-solicitud">
+      <header class="encabezado portada">
+        <div>
+          <h1 id="titulo-solicitud" tabindex="-1">Evaluar cotizaciones de un generador</h1>
+          <p>Carga un ejemplo o ingresa tus cotizaciones. Ajusta los requisitos y compara las ofertas.</p>
+        </div>
+      </header>
+
+      <form id="formulario-solicitud">
+        <div class="entrada-compra">
+          <section class="panel datos-compra" aria-labelledby="titulo-requisito">
+            <h2 id="titulo-requisito">Solicitud de compra</h2>
+            <div class="campos-compra">
+              <label>Potencia mínima (kW COP) <input type="number" id="compra-potencia" min="0.01" step="0.01" required></label>
+              <label>Plazo máximo (días) <input type="number" id="compra-plazo" min="0" step="1" placeholder="Sin límite"></label>
+              <label>Garantía mínima (meses) <input type="number" id="compra-garantia" min="0" step="1" placeholder="Sin mínimo"></label>
+              <label>Tasa EUR a USD <input type="number" id="compra-cambio" min="0.000001" step="0.000001" placeholder="Opcional"></label>
+            </div>
+          </section>
+          <section class="panel fuentes-compra" aria-labelledby="titulo-fuentes">
+            <h2 id="titulo-fuentes">Cotizaciones</h2>
+            <div class="carga-compra">
+              <div>
+                <label for="compra-ejemplo">Ejemplo</label>
+                <select id="compra-ejemplo">
+                  <option value="orinoco">Caso del correo de Orinoco</option>
+                  <option value="variantes">Plazo máximo y garantía mínima</option>
+                  <option value="propio">Caso propio</option>
+                </select>
+              </div>
+              <div>
+                <label for="compra-formato">Formato</label>
+                <select id="compra-formato">
+                  <option value="texto">Texto con Gemma</option>
+                  <option value="json">JSON con reglas</option>
+                </select>
+              </div>
+            </div>
+            <div id="compra-texto-panel">
+              <label for="compra-texto">Texto de las cotizaciones</label>
+              <textarea id="compra-texto" spellcheck="false" maxlength="12000" aria-describedby="compra-texto-ayuda"></textarea>
+              <p id="compra-texto-ayuda">Identifica cada oferta con una cabecera como «A:». Usa datos ficticios.</p>
+            </div>
+            <div id="compra-json-panel" hidden>
+              <label for="compra-json">Datos estructurados de las ofertas</label>
+              <textarea id="compra-json" spellcheck="false" aria-describedby="compra-json-ayuda"></textarea>
+              <p id="compra-json-ayuda">Edita la lista de ofertas con sus fuentes. Se procesa en el navegador.</p>
+            </div>
+            <label class="boton archivo compra-archivo"><input type="file" id="compra-archivo" accept=".txt,text/plain">Cargar archivo</label>
+          </section>
+        </div>
+        <div class="procesar-compra">
+          <button type="submit" class="primario" id="compra-procesar">Procesar cotizaciones</button>
+          <p id="compra-modo"></p>
+        </div>
+        <p id="compra-estado" role="status"></p>
+        <p id="compra-error" class="aviso-error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section id="simular" data-vista aria-labelledby="titulo-aclaracion" hidden>
+      <header class="encabezado">
+        <div>
+          <a class="volver" href="#comparacion">← Volver al resultado</a>
+          <h1 id="titulo-aclaracion" tabindex="-1"></h1>
+          <p>Registra los datos que confirmó el proveedor. La respuesta es ficticia para esta prueba.</p>
+        </div>
+      </header>
+      <div class="aclaracion-layout">
+        <section class="panel falta-aclarar" aria-labelledby="titulo-preguntas">
+          <h2 id="titulo-preguntas">Preguntas pendientes</h2>
+          <ol id="aclaracion-preguntas"></ol>
+        </section>
+        <form id="formulario-aclaracion" class="panel datos-compra">
+          <h2>Respuesta del proveedor</h2>
+          <p id="aclaracion-ejemplo"></p>
+          <button type="button" id="usar-ejemplo">Usar respuesta de ejemplo</button>
+          <fieldset id="aclaracion-potencia">
+            <legend>Potencia confirmada</legend>
+            <div class="campos-potencia">
+              <label>Valor <input type="number" id="sim-potencia" min="0.01" step="0.01"></label>
+              <label>Unidad <select id="sim-unidad"><option>kVA</option><option>kW</option></select></label>
+              <label>Régimen <select id="sim-regimen"><option>PRP</option><option>COP</option><option>LTP</option><option>ESP</option></select></label>
+            </div>
+          </fieldset>
+          <label id="aclaracion-garantia" for="sim-garantia">Garantía en meses <input type="number" id="sim-garantia" min="0" step="1" placeholder="Sin confirmar"></label>
+          <p id="sim-error" class="aviso-error" role="alert" hidden></p>
+          <button type="submit" class="primario">Aplicar y volver a evaluar</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="comparacion" data-vista aria-labelledby="titulo-comparacion" hidden>
+      <header class="encabezado">
+        <div>
+          <h1 id="titulo-comparacion" tabindex="-1">Comparación de cotizaciones</h1>
+          <p id="contexto-comparacion">Revisa la decisión y las consultas que quedaron pendientes.</p>
+        </div>
+      </header>
+      <details class="entrada" id="entrada-avanzada">
+        <summary>Probar otros datos</summary>
+        <div class="entrada-acciones">
+          <div class="configuracion">
+            <label for="seleccionar-caso">Caso</label>
+            <select id="seleccionar-caso">
+              <option value="gemma" hidden>Corrida guardada de Gemma</option>
+              <option value="en-vivo" hidden>Análisis de Gemma en vivo</option>
+              <option value="orinoco">Orinoco · datos estructurados</option>
+              <option value="variantes">Otro caso · plazo y garantía</option>
+              <option value="solicitud" hidden>Solicitud ajustada</option>
+              <option value="simulacion" hidden>Con aclaraciones</option>
+              <option value="personalizado" hidden>JSON personalizado</option>
+            </select>
+          </div>
+          <label class="boton archivo"><input type="file" id="archivo" accept=".json,application/json">Cargar JSON</label>
+          <button type="button" class="texto-boton" id="editar-entrada" aria-expanded="false" aria-controls="editor-entrada">Editar datos</button>
+        </div>
+        <div class="editor panel" id="editor-entrada" hidden>
+          <label for="entrada-json">JSON de entrada</label>
+          <textarea id="entrada-json" spellcheck="false"></textarea>
+          <button class="primario" id="analizar" type="button">Evaluar este JSON</button>
+        </div>
+      </details>
+      <p id="error" class="aviso-error" role="alert" hidden></p>
+      <div id="resultado" hidden>
+        <section class="resumen" aria-labelledby="resumen">
+          <div>
+            <p class="contexto-resumen">Decisión provisional</p>
+            <h2 id="resumen"></h2>
+            <div id="diferencias"></div>
+            <p id="motivo"></p>
+            <div class="resumen-acciones">
+              <a class="boton enlace-informe" href="#evidencia" data-informe-completo>Ver informe y evidencia <span aria-hidden="true">→</span></a>
+              <button type="button" class="accion-resumen" id="consulta-destacada" hidden></button>
+            </div>
+          </div>
+          <div class="resumen-datos">
+            <p>Potencia mínima <strong id="minimo"></strong></p>
+            <p id="condiciones"></p>
+            <p id="resumen-precio" hidden>Precio de la oferta <strong></strong></p>
+          </div>
+        </section>
+
+        <p id="aviso-aclaracion" class="aviso-aclaracion" role="status" hidden></p>
+        <p id="aviso-condiciones" class="aviso-evidencia" hidden>Hay condiciones comerciales que requieren revisión. <a href="#evidencia" data-informe-completo>Ver sus fuentes</a>.</p>
+        <div id="pendientes-comprador" class="aviso-evidencia" hidden>
+          <strong>Pendientes de compras</strong>
+          <ul id="tareas-comprador"></ul>
+        </div>
+        <div class="mesa">
+          <section class="panel comparables" aria-labelledby="tabla-titulo">
+            <header class="panel-cabecera">
+              <h2 id="tabla-titulo">Ofertas evaluadas</h2>
+              <p id="tabla-resumen"></p>
+            </header>
+            <table role="table" aria-label="Cotizaciones evaluadas">
+              <thead role="rowgroup">
+                <tr><th>Oferta</th><th>Potencia declarada</th><th>Precio en USD</th><th>Entrega</th><th>Garantía</th><th>Cumplimiento</th></tr>
+              </thead>
+              <tbody role="rowgroup" id="tabla"></tbody>
+            </table>
+            <div class="panel-pie">
+              <a href="#evidencia" data-informe-completo>Ver decisiones y fuentes <span aria-hidden="true">→</span></a>
+            </div>
+          </section>
+
+          <section class="panel borradores" aria-labelledby="borradores-titulo">
+            <header class="panel-cabecera">
+              <h2 id="borradores-titulo">Consultas al proveedor</h2>
+              <p id="borradores-resumen"></p>
+            </header>
+            <div id="preguntas"></div>
+            <p id="sin-preguntas" class="mensaje-panel" hidden>Las ofertas evaluadas no necesitan aclaraciones del proveedor.</p>
+          </section>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="evidencia" data-vista aria-labelledby="titulo-evidencia" hidden>
+      <header class="encabezado">
+        <div>
+          <h1 id="titulo-evidencia" tabindex="-1">Informe y evidencia</h1>
+          <p id="evidencia-contexto">Revisa las fuentes que respaldan la comparación.</p>
+        </div>
+      </header>
+      <div id="informe-caso" hidden>
+        <section class="panel informe-resumen" aria-labelledby="informe-decision">
+          <div>
+            <h2 id="informe-decision"></h2>
+            <p id="informe-motivo"></p>
+            <ul id="informe-diferencias"></ul>
+            <ul id="informe-compras"></ul>
+          </div>
+          <dl>
+            <div><dt>Requisito de compra</dt><dd id="informe-requisito"></dd></div>
+            <div><dt>Ofertas comparables</dt><dd id="informe-comparables"></dd></div>
+          </dl>
+        </section>
+
+        <div class="filtro-evidencia">
+          <label for="filtrar-evidencia">Evidencia por oferta</label>
+          <select id="filtrar-evidencia"><option value="">Todas las ofertas</option></select>
+          <p id="evidencia-conteo" aria-live="polite"></p>
+          <button type="button" id="ir-borradores" class="texto-boton" hidden>Ir a borradores <span aria-hidden="true">↓</span></button>
+        </div>
+        <div class="documentos informe-documentos">
+          <section class="panel bitacora" aria-labelledby="bitacora-titulo">
+            <header class="panel-cabecera"><h2 id="bitacora-titulo">Registro de decisiones</h2></header>
+            <ul id="bitacora"></ul>
+          </section>
+          <section class="panel" aria-labelledby="fuentes-titulo">
+            <header class="panel-cabecera"><h2 id="fuentes-titulo">Fuentes citadas</h2></header>
+            <ul id="informe-fuentes" class="lista-fuentes"></ul>
+          </section>
+        </div>
+        <section class="panel informe-borradores" aria-labelledby="informe-borradores-titulo">
+          <header class="panel-cabecera"><h2 id="informe-borradores-titulo" tabindex="-1">Borradores de consulta</h2></header>
+          <div id="informe-borradores"></div>
+        </section>
+
+        <details id="evidencia-ia" class="panel evidencia-tecnica" hidden>
+          <summary>Consultar la extracción de Gemma</summary>
+          <p class="aviso-evidencia" id="evidencia-observacion"></p>
+          <div class="documentos">
+            <section class="panel" aria-labelledby="original-titulo">
+              <header class="panel-cabecera"><h2 id="original-titulo">Cotizaciones originales</h2></header>
+              <pre id="texto-captura"></pre>
+            </section>
+            <section class="panel" aria-labelledby="respuestas-titulo">
+              <header class="panel-cabecera"><h2 id="respuestas-titulo">Respuestas de Gemma</h2></header>
+              <details>
+                <summary>Ver JSON de extracción</summary>
+                <pre id="json-extraccion"></pre>
+              </details>
+              <details id="detalle-redaccion">
+                <summary>Ver JSON de redacción</summary>
+                <pre id="json-redaccion"></pre>
+              </details>
+            </section>
+          </div>
+        </details>
+      </div>
+    </section>
+
+  </main>
+  <script type="module">
+export const MAX_BYTES = 128 * 1024;
+const unidades = new Set(["kW", "kVA"]);
+const regimenes = new Set(["COP", "PRP", "LTP", "ESP"]);
+const preguntasPorMotivo = {
+  potencia: ({ regimen, unidad }) => `¿Podrían compartir la ficha del fabricante con la potencia nominal ${regimen} en ${unidad} del equipo ofertado?`,
+  precio: () => "¿Podrían confirmar el importe total y la moneda de la cotización?",
+  entrega: () => "¿Podrían confirmar el plazo de entrega en días calendario?",
+  garantia: () => "¿Podrían confirmar la duración de la garantía y qué cubre?",
+};
+const etiquetaPrecioProvisional = /\b(?:precio|importe|monto|tarifa)(?:\s+(?:total|unitari[oa]|ofertad[oa]))?(?:\s*:\s*|\s+)(?:(?:es|queda|est[aá])\s+)?(?:sujet[oa]\s+a\s+(?:aprobaci[oó]n|confirmaci[oó]n|validaci[oó]n)|pendiente\s+de\s+(?:aprobaci[oó]n|confirmaci[oó]n|validaci[oó]n)|por\s+(?:aprobar|confirmar|validar)|estimad[oa]|referencial)\b/i;
+
+export function detectarPrecioProvisional(texto) {
+  return texto.match(etiquetaPrecioProvisional)?.[0] ?? null;
+}
+
+function exigir(condicion, campo, mensaje) {
+  if (!condicion) throw new Error(`${campo}. ${mensaje}`);
+}
+
+function objeto(valor, campo) {
+  exigir(valor && typeof valor === "object" && !Array.isArray(valor), campo, "Se espera un objeto.");
+}
+
+function fuente(valor, campo) {
+  objeto(valor, campo);
+  exigir(typeof valor.archivo === "string" && valor.archivo.trim().length > 0 && valor.archivo.length <= 120,
+    campo, "Indica un archivo de referencia.");
+  exigir(Number.isSafeInteger(valor.linea) && valor.linea > 0, campo, "Indica un número de línea positivo.");
+  exigir(typeof valor.texto === "string" && valor.texto.trim().length > 0 && valor.texto.length <= 1000,
+    campo, "Incluye la cita del documento.");
+  return { archivo: valor.archivo, linea: valor.linea, texto: valor.texto };
+}
+
+function potencia(valor, campo) {
+  if (valor == null) return null;
+  objeto(valor, campo);
+  exigir(valor.valor == null || (Number.isFinite(valor.valor) && valor.valor > 0), campo, "La potencia debe ser positiva.");
+  exigir(valor.unidad == null || unidades.has(valor.unidad), campo, "La unidad debe ser kW o kVA.");
+  exigir(valor.regimen == null || regimenes.has(valor.regimen), campo, "Indica un régimen válido.");
+  return { valor: valor.valor ?? null, unidad: valor.unidad ?? null, regimen: valor.regimen ?? null };
+}
+
+function decimal(valor, campo, escala) {
+  const formato = /^(\d{1,12})(?:\.(\d{1,6}))?$/;
+  const partes = typeof valor === "string" ? formato.exec(valor) : null;
+  exigir(partes && (partes[2]?.length ?? 0) <= escala, campo, `Usa una cadena decimal con hasta ${escala} decimales.`);
+  const entero = BigInt(partes[1] + (partes[2] ?? "").padEnd(escala, "0"));
+  exigir(entero > 0n, campo, "El valor debe ser positivo.");
+  return entero;
+}
+
+function enteroOpcional(valor, campo) {
+  if (valor == null) return null;
+  exigir(Number.isSafeInteger(valor) && valor >= 0, campo, "Usa un entero no negativo o null.");
+  return valor;
+}
+
+function leerOferta(entrada, indice) {
+  const campo = `ofertas[${indice}]`;
+  objeto(entrada, campo);
+  exigir(typeof entrada.id === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(entrada.id), campo, "Identificador inválido.");
+  const cita = fuente(entrada.fuente, `${campo}.fuente`);
+  if (entrada.copiaDe != null) {
+    exigir(typeof entrada.copiaDe === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(entrada.copiaDe) &&
+      Object.keys(entrada).every((clave) => ["id", "copiaDe", "fuente"].includes(clave)),
+      campo, "Una copia solo declara id, copiaDe y su fuente.");
+    return { id: entrada.id, copiaDe: entrada.copiaDe, fuente: cita };
+  }
+  let precio = null;
+  if (entrada.precio != null) {
+    objeto(entrada.precio, `${campo}.precio`);
+    const { moneda, importe } = entrada.precio;
+    exigir(moneda == null || (typeof moneda === "string" && /^[A-Z]{3}$/.test(moneda)), campo, "La moneda debe tener tres letras mayúsculas.");
+    if (importe != null) decimal(importe, `${campo}.precio.importe`, 2);
+    precio = { moneda: moneda ?? null, importe: importe ?? null };
+  }
+  const fuentesCampos = {};
+  for (const nombre of ["potencia", "precio", "entrega", "garantia"]) {
+    if (entrada.fuentesCampos?.[nombre]) fuentesCampos[nombre] = fuente(entrada.fuentesCampos[nombre], `${campo}.fuentesCampos.${nombre}`);
+  }
+  return {
+    id: entrada.id,
+    fuente: cita,
+    potencia: potencia(entrada.potencia, `${campo}.potencia`),
+    precio,
+    entregaDias: enteroOpcional(entrada.entregaDias, `${campo}.entregaDias`),
+    garantiaMeses: enteroOpcional(entrada.garantiaMeses, `${campo}.garantiaMeses`),
+    ...(Object.keys(fuentesCampos).length && { fuentesCampos }),
+  };
+}
+
+export function textoPotencia(dato) {
+  return [dato?.valor, dato?.unidad, dato?.regimen].filter((valor) => valor != null).join(" ") || "Sin indicar";
+}
+
+export function referencia(cita) {
+  return `${cita.archivo}:${cita.linea}`;
+}
+
+export function leerCaso(texto) {
+  exigir(new TextEncoder().encode(texto).length <= MAX_BYTES, "Entrada", "El archivo supera 128 KiB.");
+  try {
+    return JSON.parse(texto);
+  } catch {
+    throw new Error("Entrada. El archivo debe contener JSON válido.");
+  }
+}
+
+function formatoUSD(centavos) {
+  return `${centavos / 100n}.${String(centavos % 100n).padStart(2, "0")}`;
+}
+
+function evaluarPotencia(dato, requisito) {
+  if (dato?.valor == null || dato.unidad == null || dato.regimen == null) {
+    return ["pendiente", "Faltan el valor, la unidad o el régimen de potencia."];
+  }
+  if (dato.unidad !== requisito.unidad || dato.regimen !== requisito.regimen) {
+    return ["pendiente", `La oferta declara ${textoPotencia(dato)} y la solicitud exige ${textoPotencia(requisito)}.`];
+  }
+  if (dato.valor < requisito.valor) return ["no cumple", "La potencia declarada es inferior al mínimo."];
+  return ["cumple", "La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos."];
+}
+
+export function evaluar(caso) {
+  objeto(caso, "Caso");
+  objeto(caso.solicitud, "solicitud");
+  const requisito = potencia(caso.solicitud.potencia, "solicitud.potencia");
+  exigir(requisito?.valor != null && requisito.unidad && requisito.regimen, "solicitud.potencia", "El mínimo, la unidad y el régimen son obligatorios.");
+  const citaSolicitud = fuente(caso.solicitud.fuente, "solicitud.fuente");
+  const plazoMaxDias = enteroOpcional(caso.solicitud.plazoMaxDias, "solicitud.plazoMaxDias");
+  const garantiaMinMeses = enteroOpcional(caso.solicitud.garantiaMinMeses, "solicitud.garantiaMinMeses");
+  const cambios = new Map();
+  objeto(caso.cambiosAUSD ?? {}, "cambiosAUSD");
+  for (const [moneda, cambio] of Object.entries(caso.cambiosAUSD ?? {})) {
+    exigir(/^[A-Z]{3}$/.test(moneda) && moneda !== "USD", "cambiosAUSD", "Indica una moneda distinta de USD.");
+    objeto(cambio, `cambiosAUSD.${moneda}`);
+    decimal(cambio.tasa, `cambiosAUSD.${moneda}.tasa`, 6);
+    cambios.set(moneda, { tasa: cambio.tasa, fuente: fuente(cambio.fuente, `cambiosAUSD.${moneda}.fuente`) });
+  }
+  exigir(Array.isArray(caso.ofertas) && caso.ofertas.length >= 1 && caso.ofertas.length <= 100, "ofertas", "Incluye entre 1 y 100 ofertas.");
+  const declaradas = caso.ofertas.map(leerOferta);
+  const porId = new Map(declaradas.map((oferta) => [oferta.id, oferta]));
+  exigir(porId.size === declaradas.length, "ofertas", "Cada oferta necesita un identificador único.");
+
+  const decisiones = [];
+  const consultas = [];
+  const comparar = [];
+  const tasasPendientes = new Set();
+  const originales = new Map();
+  const ofertas = declaradas.map((oferta) => {
+    const registrar = (regla, estado, motivo, citas = [oferta.fuente]) => {
+      decisiones.push({ oferta: oferta.id, regla, estado, motivo, fuentes: citas });
+    };
+    const huella = JSON.stringify([oferta.fuente, oferta.potencia, oferta.precio, oferta.entregaDias, oferta.garantiaMeses, oferta.fuentesCampos]);
+    const original = oferta.copiaDe ? porId.get(oferta.copiaDe) : originales.get(huella);
+    if (oferta.copiaDe) exigir(original && !original.copiaDe, oferta.id, "La copia debe apuntar a una oferta original del caso.");
+    if (original) {
+      const motivo = oferta.copiaDe ? `La fuente identifica una copia de ${original.id}.`
+        : `Se repiten los datos y la misma cita de ${original.id}.`;
+      registrar("duplicado", "excluida", motivo, [oferta.fuente, original.fuente]);
+      return { ...oferta, copiaDe: original.id, estadoPotencia: "duplicada", fuenteOriginal: original.fuente, precioUSD: null };
+    }
+    originales.set(huella, oferta);
+
+    const motivos = [];
+    const cita = (campo) => oferta.fuentesCampos?.[campo] ?? oferta.fuente;
+    const [estadoPotencia, motivoPotencia] = evaluarPotencia(oferta.potencia, requisito);
+    registrar("potencia", estadoPotencia, motivoPotencia, [cita("potencia"), citaSolicitud]);
+    if (estadoPotencia === "pendiente") {
+      motivos.push("potencia");
+    }
+
+    let centavos = null;
+    let faltaTasa = false;
+    const { moneda, importe } = oferta.precio ?? {};
+    const condicionPrecio = [cita("precio"), oferta.fuente].find(({ texto }) => detectarPrecioProvisional(texto));
+    if (condicionPrecio || moneda == null || importe == null) {
+      if (condicionPrecio) registrar("precio", "pendiente", "El precio declarado es provisional.", [condicionPrecio]);
+      else registrar("precio", "pendiente", "Falta el importe o la moneda.");
+      motivos.push("precio");
+    } else {
+      const original = decimal(importe, `${oferta.id}.precio.importe`, 2);
+      const cambio = cambios.get(moneda);
+      if (moneda === "USD") {
+        centavos = original;
+        registrar("precio", "en USD", "Se conserva el importe en su moneda original.", [cita("precio")]);
+      } else if (cambio) {
+        const factor = decimal(cambio.tasa, `cambiosAUSD.${moneda}.tasa`, 6);
+        centavos = (original * factor + 500_000n) / 1_000_000n;
+        registrar("precio", "convertido", `${importe} ${moneda} × ${cambio.tasa} = ${formatoUSD(centavos)} USD.`,
+          [cita("precio"), cambio.fuente]);
+      } else {
+        registrar("precio", "pendiente", `Falta un tipo de cambio de ${moneda} a USD.`);
+        faltaTasa = true;
+      }
+    }
+
+    if (oferta.entregaDias === null) {
+      registrar("entrega", "pendiente", "Falta el plazo de entrega.");
+      motivos.push("entrega");
+    } else if (plazoMaxDias === null) {
+      registrar("entrega", "informada", `Entrega declarada en ${oferta.entregaDias} días.`, [cita("entrega")]);
+    }
+    if (oferta.garantiaMeses === null) {
+      registrar("garantía", "pendiente", "La garantía no está indicada.");
+      motivos.push("garantia");
+    } else if (garantiaMinMeses === null) {
+      registrar("garantía", "informada", `Garantía declarada de ${oferta.garantiaMeses} meses.`, [cita("garantia")]);
+    }
+    const estados = [estadoPotencia];
+    for (const politica of [
+      { regla: "plazo máximo", limite: plazoMaxDias, valor: oferta.entregaDias, cumple: oferta.entregaDias <= plazoMaxDias, fuente: cita("entrega"), unidad: "días" },
+      { regla: "garantía mínima", limite: garantiaMinMeses, valor: oferta.garantiaMeses, cumple: oferta.garantiaMeses >= garantiaMinMeses, fuente: cita("garantia"), unidad: "meses" },
+    ]) {
+      if (politica.limite === null) continue;
+      const estado = politica.valor === null ? "pendiente" : politica.cumple ? "cumple" : "no cumple";
+      estados.push(estado);
+      const valor = politica.valor === null ? "sin declarar" : `${politica.valor} ${politica.unidad}`;
+      registrar(politica.regla, estado, `La solicitud fija ${politica.limite} ${politica.unidad}. Valor ofertado ${valor}.`,
+        [politica.fuente, citaSolicitud]);
+    }
+    const estadoOferta = estados.includes("no cumple") ? "no cumple" : estados.includes("pendiente") ? "pendiente" : "cumple";
+    if (estadoOferta !== "no cumple" && faltaTasa) tasasPendientes.add(moneda);
+    if (estadoOferta !== "no cumple" && motivos.length) {
+      const preguntas = motivos.map((motivo) => preguntasPorMotivo[motivo](requisito));
+      consultas.push({ oferta: oferta.id, motivos, preguntas, fuente: oferta.fuente });
+    }
+    if (estadoOferta === "cumple" && centavos !== null && oferta.entregaDias !== null) {
+      comparar.push({ id: oferta.id, precio: centavos, entrega: oferta.entregaDias, fuente: oferta.fuente });
+    }
+    return { ...oferta, estadoPotencia, estadoOferta, motivoPotencia, precioUSD: centavos === null ? null : formatoUSD(centavos) };
+  });
+
+  const mejor = comparar.find((candidata) => comparar.every((otra) => candidata === otra ||
+    (candidata.precio <= otra.precio && candidata.entrega <= otra.entrega &&
+      (candidata.precio < otra.precio || candidata.entrega < otra.entrega))));
+  const motivo = comparar.length === 0 ? "Aún no hay ofertas con potencia, precio en USD y plazo comparables."
+    : mejor ? (comparar.length === 1 ? "Es la única oferta comparable con los datos disponibles."
+      : "Iguala o mejora precio y plazo de cada oferta comparable, con ventaja en al menos uno de ambos.")
+    : "Hay un empate o un intercambio entre precio y plazo. Hace falta un criterio de compra adicional.";
+  const diferencias = mejor ? comparar.filter((otra) => otra !== mejor).map((otra) => ({
+    frenteA: otra.id, ahorroUSD: formatoUSD(otra.precio - mejor.precio), diasMenos: otra.entrega - mejor.entrega,
+  })) : [];
+  const recomendacion = { oferta: mejor?.id ?? null, motivo, comparables: comparar.map(({ id }) => id), diferencias };
+  decisiones.push({
+    oferta: mejor?.id ?? null, regla: "comparación comercial", estado: mejor ? "provisional" : "sin recomendación",
+    motivo, fuentes: [citaSolicitud, ...comparar.map(({ fuente: cita }) => cita)],
+  });
+  const pendientesComprador = [...tasasPendientes].map((moneda) => `Ingresa el tipo de cambio de ${moneda} a USD para comparar las ofertas en esa moneda.`);
+  return { solicitud: { potencia: requisito, fuente: citaSolicitud, plazoMaxDias, garantiaMinMeses }, ofertas, decisiones, consultas, pendientesComprador, recomendacion };
+}
+
+function celda(valor) {
+  const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "|": "&#124;", "[": "&#91;", "]": "&#93;", "`": "&#96;" };
+  return String(valor).replace(/[&<>|\[\]`]/g, (caracter) => escapes[caracter]).replace(/[\r\n]/g, " ");
+}
+
+export function textoConsulta(consulta) {
+  return [
+    `Asunto sugerido: Aclaración de la oferta ${consulta.oferta}`,
+    "",
+    consulta.redaccion?.saludo ?? "Hola,",
+    "",
+    consulta.redaccion?.introduccion ?? "Gracias por la cotización. Para completar su revisión, agradeceríamos confirmar lo siguiente.",
+    "",
+    ...consulta.preguntas.map((pregunta, indice) => `${indice + 1}. ${pregunta}`),
+    "",
+    consulta.redaccion?.cierre ?? "Saludos",
+  ].join("\n");
+}
+
+export function generarArchivos(resultado) {
+  const { solicitud, ofertas, decisiones, consultas, pendientesComprador = [], recomendacion } = resultado;
+  const filas = ofertas.map((oferta) => [
+    oferta.id,
+    oferta.copiaDe ? `Copia de ${oferta.copiaDe}` : textoPotencia(oferta.potencia),
+    oferta.precio ? `${oferta.precio.importe ?? "—"} ${oferta.precio.moneda ?? "—"}` : "—",
+    oferta.precioUSD ?? "—", oferta.entregaDias ?? "—", oferta.garantiaMeses ?? "—",
+    oferta.estadoOferta ?? oferta.estadoPotencia, referencia(oferta.fuente),
+  ].map(celda).join(" | "));
+  const informe = [
+    "# Comparación de cotizaciones",
+    "",
+    `Mínimo solicitado de ${textoPotencia(solicitud.potencia)}. Fuente ${celda(referencia(solicitud.fuente))}.`,
+    ...[solicitud.plazoMaxDias === null ? null : `Plazo máximo de ${solicitud.plazoMaxDias} días.`,
+      solicitud.garantiaMinMeses === null ? null : `Garantía mínima de ${solicitud.garantiaMinMeses} meses.`].filter(Boolean),
+    "",
+    "| Oferta | Potencia | Precio original | Precio USD | Entrega en días | Garantía en meses | Estado técnico | Fuente |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...filas.map((fila) => `| ${fila} |`),
+    "",
+    "## Resultado",
+    "",
+    recomendacion.oferta ? `Recomendación provisional. Oferta ${recomendacion.oferta}.` : "Sin recomendación automática.",
+    recomendacion.motivo,
+    `Ofertas comparables. ${recomendacion.comparables.join(", ") || "Ninguna"}.`,
+    ...recomendacion.diferencias.map((diferencia) =>
+      `Frente a ${diferencia.frenteA}, la diferencia es USD ${diferencia.ahorroUSD} de ahorro y ${diferencia.diasMenos} días menos de entrega.`),
+    ...(pendientesComprador.length ? ["", "## Pendientes de compras", "", ...pendientesComprador.map((tarea) => `- ${tarea}`)] : []),
+    "",
+    "## Decisiones y evidencia",
+    "",
+    ...decisiones.map((decision) => `- ${decision.oferta ?? "Caso"} · ${decision.regla} · ${decision.estado}. ${decision.motivo} ` +
+      decision.fuentes.map((cita) => `[${celda(referencia(cita))} «${celda(cita.texto)}»]`).join(" ")),
+    "",
+  ].join("\n");
+  const borradores = consultas.length ? consultas.map(textoConsulta).join("\n\n──────────\n\n") : "No hay preguntas para proveedores.";
+  return {
+    "reporte.md": informe,
+    "decisiones.json": JSON.stringify(resultado, null, 2) + "\n",
+    "consulta-proveedores.txt": "Borradores para revisión humana.\n\n" + borradores + "\n",
+  };
+}
+
+export function crearSolicitudSimulada(caso, { potenciaMinima, plazoMaxDias }) {
+  const entrada = structuredClone(caso);
+  const { solicitud } = entrada;
+  if (potenciaMinima !== solicitud.potencia.valor || plazoMaxDias !== (solicitud.plazoMaxDias ?? null)) {
+    solicitud.potencia.valor = potenciaMinima;
+    solicitud.plazoMaxDias = plazoMaxDias;
+    const plazo = plazoMaxDias === null ? "" : ` y plazo máximo de ${plazoMaxDias} días`;
+    const { unidad, regimen } = solicitud.potencia;
+    solicitud.fuente = {
+      archivo: "solicitud-simulada.txt",
+      linea: 1,
+      texto: `Solicitud ficticia con potencia mínima de ${potenciaMinima} ${unidad} ${regimen}${plazo}.`,
+    };
+  }
+  return entrada;
+}
+
+export function crearCasoSimulado(caso, { ofertaId = "B", potencia, garantiaMeses, plazoMaxDias = caso.solicitud.plazoMaxDias ?? null }) {
+  const entrada = crearSolicitudSimulada(caso, { potenciaMinima: caso.solicitud.potencia.valor, plazoMaxDias });
+  const oferta = entrada.ofertas.find(({ id }) => id === ofertaId);
+  const archivo = `respuesta-simulada-de-${ofertaId}.txt`;
+  const puntos = {};
+  const anterior = oferta.potencia;
+  if (potencia && (potencia.valor !== anterior?.valor || potencia.unidad !== anterior?.unidad || potencia.regimen !== anterior?.regimen)) {
+    oferta.potencia = { ...potencia };
+    puntos.potencia = {
+      archivo,
+      linea: 1,
+      texto: `Potencia declarada en la respuesta ficticia. ${potencia.valor} ${potencia.unidad} ${potencia.regimen}.`,
+    };
+  }
+  if (garantiaMeses !== oferta.garantiaMeses) {
+    oferta.garantiaMeses = garantiaMeses;
+    if (garantiaMeses === null) {
+      delete oferta.fuentesCampos?.garantia;
+    } else {
+      puntos.garantia = {
+        archivo,
+        linea: 2,
+        texto: `Garantía declarada en la respuesta ficticia. ${garantiaMeses} meses.`,
+      };
+    }
+  }
+  if (Object.keys(puntos).length) oferta.fuentesCampos = { ...oferta.fuentesCampos, ...puntos };
+
+  return entrada;
+}
+
+export function configurarCompra({ potenciaMinima, plazoMaxDias, garantiaMinMeses, tasaEUR }) {
+  if (!Number.isFinite(potenciaMinima) || potenciaMinima <= 0 || potenciaMinima > 1e9) {
+    throw new Error("Indica una potencia mínima positiva en kW COP.");
+  }
+  for (const valor of [plazoMaxDias, garantiaMinMeses]) {
+    if (valor !== null && (!Number.isSafeInteger(valor) || valor < 0 || valor > 1e5)) {
+      throw new Error("Usa enteros no negativos para el plazo y la garantía.");
+    }
+  }
+  if (tasaEUR !== "" && (typeof tasaEUR !== "string" || !/^\d{1,6}(?:\.\d{1,6})?$/.test(tasaEUR) || Number(tasaEUR) <= 0)) {
+    throw new Error("Indica una tasa EUR a USD positiva con hasta seis decimales.");
+  }
+  const condiciones = [
+    `Generador de al menos ${potenciaMinima} kW COP`,
+    plazoMaxDias === null ? null : `entrega máxima de ${plazoMaxDias} días`,
+    garantiaMinMeses === null ? null : `garantía mínima de ${garantiaMinMeses} meses`,
+  ].filter(Boolean);
+  const fuente = (linea, texto) => ({ archivo: "solicitud-comprador.txt", linea, texto });
+  const solicitud = {
+    potencia: { valor: potenciaMinima, unidad: "kW", regimen: "COP" },
+    plazoMaxDias, garantiaMinMeses, fuente: fuente(1, condiciones.join(". ") + "."),
+  };
+  const cambiosAUSD = tasaEUR === "" ? {} : {
+    EUR: { tasa: tasaEUR, fuente: fuente(2, `1 EUR = ${tasaEUR} USD. Tasa ingresada por el comprador.`) },
+  };
+  return { solicitud, cambiosAUSD };
+}
+
+function iniciarPagina(motor, ejemplos, captura) {
+  const { crearCasoSimulado, configurarCompra, evaluar, leerCaso, referencia, textoConsulta, textoPotencia, MAX_BYTES } = motor;
+  const porId = (id) => document.getElementById(id);
+  const editor = porId("entrada-json");
+  const selector = porId("seleccionar-caso");
+  const filtroEvidencia = porId("filtrar-evidencia");
+  const formatos = new Intl.NumberFormat("es", { useGrouping: "always" });
+  const original = ejemplos.orinoco;
+  let entradaActiva = null;
+  let evidenciaActiva = null;
+  let datosPersonalizados = "";
+  let datosSolicitud = "";
+  let corridaEnVivo = null;
+  let datosSimulados = "";
+  let ultimaAclaracion = "";
+  let aclaracionEnCurso = null;
+  porId("descarga-fuente").hidden = location.protocol !== "https:";
+
+  function nodo(etiqueta, texto, clase) {
+    const elemento = document.createElement(etiqueta);
+    if (texto) elemento.textContent = texto;
+    if (clase) elemento.className = clase;
+    return elemento;
+  }
+
+  function importe(valor, moneda) {
+    if (valor == null) return "—";
+    const [entero, decimal = ""] = valor.split(".");
+    const centavos = decimal.padEnd(2, "0");
+    return `${moneda} ${formatos.format(BigInt(entero))}${centavos === "00" ? "" : "," + centavos}`;
+  }
+
+  function abrirBorrador(id) {
+    const detalle = porId(`carta-${id}`);
+    detalle.open = true;
+    detalle.querySelector("summary").focus({ preventScroll: true });
+    detalle.scrollIntoView({ block: "nearest" });
+  }
+
+  function mostrarDetalleEvidencia() {
+    if (!evidenciaActiva) return;
+    const { decisiones, consultas } = evidenciaActiva;
+    const oferta = filtroEvidencia.value;
+    const visibles = oferta ? decisiones.filter((decision) => decision.oferta === oferta) : decisiones;
+    const borradores = oferta ? consultas.filter((consulta) => consulta.oferta === oferta) : consultas;
+    porId("evidencia-conteo").textContent = visibles.length === 1 ? "1 decisión" : `${visibles.length} decisiones`;
+    porId("ir-borradores").hidden = borradores.length === 0;
+    const fuentes = new Map();
+    for (const cita of visibles.flatMap((decision) => decision.fuentes)) {
+      const ubicacion = referencia(cita);
+      if (!fuentes.has(ubicacion)) fuentes.set(ubicacion, new Set());
+      fuentes.get(ubicacion).add(cita.texto);
+    }
+    const destinos = new Map([...fuentes].map(([ubicacion, citas]) => {
+      const item = nodo("li");
+      const textos = [...citas].filter((texto) => ![...citas].some((otro) => otro !== texto && otro.includes(texto)));
+      item.tabIndex = -1;
+      item.append(nodo("strong", ubicacion), ...textos.map((cita) => nodo("blockquote", cita)));
+      return [ubicacion, item];
+    }));
+    porId("informe-fuentes").replaceChildren(...destinos.values());
+    porId("bitacora").replaceChildren(...visibles.map((decision) => {
+      const item = nodo("li");
+      const enlaces = nodo("div", null, "referencias-decision");
+      for (const ubicacion of new Set(decision.fuentes.map(referencia))) {
+        const boton = nodo("button", ubicacion, "ver-consulta");
+        boton.type = "button";
+        boton.setAttribute("aria-label", `Ver cita ${ubicacion}`);
+        boton.addEventListener("click", () => {
+          const destino = destinos.get(ubicacion);
+          destino.focus({ preventScroll: true });
+          destino.scrollIntoView({ block: "nearest" });
+        });
+        enlaces.append(boton);
+      }
+      item.append(nodo("strong", `${decision.oferta ?? "Caso"} · ${decision.regla} · ${decision.estado}`),
+        nodo("p", decision.motivo), enlaces);
+      return item;
+    }));
+    porId("informe-borradores").replaceChildren(...(borradores.length ? borradores.map((consulta) => {
+      const borrador = nodo("article", null, "informe-carta");
+      borrador.append(nodo("h3", `Oferta ${consulta.oferta}`), nodo("pre", textoConsulta(consulta)));
+      return borrador;
+    }) : [nodo("p", "No hay borradores para esta selección.", "mensaje-panel")]));
+  }
+
+  function mostrarInforme(resultado, condiciones, diferencias) {
+    evidenciaActiva = resultado;
+    porId("informe-decision").textContent = porId("resumen").textContent;
+    porId("informe-motivo").textContent = resultado.recomendacion.motivo;
+    porId("informe-requisito").textContent = [textoPotencia(resultado.solicitud.potencia), ...condiciones].join(" · ");
+    porId("informe-comparables").textContent = resultado.recomendacion.comparables.join(", ") || "Ninguna";
+    porId("informe-diferencias").replaceChildren(...diferencias.map((texto) => nodo("li", texto)));
+    porId("informe-compras").replaceChildren(...resultado.pendientesComprador.map((tarea) => nodo("li", tarea)));
+    filtroEvidencia.length = 1;
+    for (const { id } of resultado.ofertas) filtroEvidencia.add(new Option(`Oferta ${id}`, id));
+    filtroEvidencia.value = "";
+    mostrarDetalleEvidencia();
+    porId("informe-caso").hidden = false;
+  }
+  filtroEvidencia.addEventListener("change", mostrarDetalleEvidencia);
+  for (const enlace of document.querySelectorAll("[data-informe-completo]")) {
+    enlace.addEventListener("click", () => {
+      filtroEvidencia.value = "";
+      mostrarDetalleEvidencia();
+    });
+  }
+  porId("ir-borradores").addEventListener("click", () => {
+    const titulo = porId("informe-borradores-titulo");
+    titulo.focus({ preventScroll: true });
+    titulo.scrollIntoView({ block: "start" });
+  });
+
+  function mostrar(resultado) {
+    porId("aviso-condiciones").hidden = !resultado.decisiones.some(({ regla }) => regla === "condición comercial");
+    porId("pendientes-comprador").hidden = resultado.pendientesComprador.length === 0;
+    porId("tareas-comprador").replaceChildren(...resultado.pendientesComprador.map((tarea) => nodo("li", tarea)));
+    const admiteAclaraciones = ["orinoco", "gemma", "en-vivo", "solicitud", "simulacion", "variantes"].includes(selector.value);
+    const descripcion = {
+      gemma: "Cotizaciones del ejercicio. Las reglas evalúan los datos verificados de la corrida guardada de Gemma.",
+      "en-vivo": "Gemma analizó el texto recién ingresado. Las reglas verificaron las citas y compararon las ofertas.",
+      solicitud: "Datos estructurados evaluados con los requisitos que ingresaste.",
+      simulacion: "Comparación actualizada con las respuestas ficticias registradas.",
+    };
+    porId("contexto-comparacion").textContent = descripcion[selector.value] ??
+      "Revisa la decisión y las consultas que quedaron pendientes.";
+    const aviso = porId("aviso-aclaracion");
+    aviso.hidden = selector.value !== "simulacion";
+    const pendiente = resultado.consultas.some(({ oferta }) => oferta === ultimaAclaracion);
+    aviso.textContent = aviso.hidden ? "" : pendiente
+      ? `Se registró la respuesta de ${ultimaAclaracion}. Quedan preguntas pendientes para esa oferta.`
+      : `Se registró la respuesta de ${ultimaAclaracion}. Su consulta quedó resuelta.`;
+    porId("minimo").textContent = textoPotencia(resultado.solicitud.potencia);
+    const condiciones = [];
+    if (resultado.solicitud.plazoMaxDias !== null) condiciones.push(`Entrega ≤ ${resultado.solicitud.plazoMaxDias} días`);
+    if (resultado.solicitud.garantiaMinMeses !== null) condiciones.push(`Garantía ≥ ${resultado.solicitud.garantiaMinMeses} meses`);
+    porId("condiciones").textContent = condiciones.join(" · ");
+    porId("resumen").textContent = resultado.recomendacion.oferta
+      ? `Oferta ${resultado.recomendacion.oferta} recomendada`
+      : "Sin recomendación automática";
+    porId("motivo").textContent = resultado.recomendacion.motivo;
+    porId("motivo").hidden = resultado.recomendacion.diferencias.length !== 0;
+    const preferida = resultado.ofertas.find(({ id }) => id === resultado.recomendacion.oferta);
+    const resumenPrecio = porId("resumen-precio");
+    resumenPrecio.hidden = !preferida;
+    resumenPrecio.querySelector("strong").textContent = preferida ? importe(preferida.precioUSD, "USD") : "";
+    const total = resultado.ofertas.length;
+    const comparables = resultado.recomendacion.comparables.length;
+    porId("tabla-resumen").textContent =
+      `${total} ${total === 1 ? "oferta" : "ofertas"} · ${comparables} ${comparables === 1 ? "comparable" : "comparables"}`;
+    const borradores = resultado.consultas.length;
+    porId("borradores-resumen").textContent =
+      `${borradores} ${borradores === 1 ? "borrador" : "borradores"} para revisión.`;
+    const conConsulta = new Set(resultado.consultas.map(({ oferta }) => oferta));
+    const prioritaria = resultado.ofertas.find((oferta) => oferta.estadoPotencia === "pendiente" && conConsulta.has(oferta.id));
+    const consultaDestacada = porId("consulta-destacada");
+    consultaDestacada.hidden = !prioritaria;
+    consultaDestacada.textContent = prioritaria ? `Revisar borrador de ${prioritaria.id} →` : "";
+    consultaDestacada.onclick = prioritaria ? () => abrirBorrador(prioritaria.id) : null;
+    const diferencias = resultado.recomendacion.diferencias.map((diferencia) => {
+      const precio = diferencia.ahorroUSD === "0.00" ? "mismo precio" : `${importe(diferencia.ahorroUSD, "USD")} menos`;
+      const plazo = diferencia.diasMenos === 0 ? "mismo plazo" : `${diferencia.diasMenos} días antes`;
+      return `Frente a ${diferencia.frenteA}, ${precio} y ${plazo}.`;
+    });
+    porId("diferencias").replaceChildren(...diferencias.map((texto) => nodo("p", texto)));
+    porId("tabla").replaceChildren(...resultado.ofertas.map((oferta) => {
+      const fila = nodo("tr");
+      if (oferta.id === preferida?.id) fila.dataset.recomendada = "true";
+      const id = nodo("th", oferta.id);
+      id.scope = "row";
+      const fuente = nodo("small");
+      const enlace = nodo("a", referencia(oferta.fuente), "enlace-fuente");
+      enlace.href = "#evidencia";
+      enlace.setAttribute("aria-label", `Ver evidencia de la oferta ${oferta.id}`);
+      enlace.addEventListener("click", () => {
+        filtroEvidencia.value = oferta.id;
+        mostrarDetalleEvidencia();
+      });
+      fuente.append(enlace);
+      id.append(fuente);
+      const precio = nodo("td", importe(oferta.precioUSD, "USD"));
+      if (oferta.precio?.moneda && oferta.precio.moneda !== "USD") {
+        precio.append(nodo("small", importe(oferta.precio.importe, oferta.precio.moneda)));
+      }
+      const estadoActual = oferta.estadoOferta ?? oferta.estadoPotencia;
+      const estado = nodo("span", estadoActual[0].toUpperCase() + estadoActual.slice(1), "estado");
+      estado.dataset.estado = estadoActual;
+      const veredicto = nodo("td");
+      veredicto.append(estado);
+      if (oferta.estadoPotencia === "pendiente") {
+        const { unidad, regimen } = resultado.solicitud.potencia;
+        veredicto.append(nodo("small", `Confirmar ${unidad} ${regimen}`));
+      }
+      if (!oferta.copiaDe && oferta.precioUSD === null) precio.append(nodo("small", "Precio en USD pendiente"));
+      if (conConsulta.has(oferta.id)) {
+        const abrir = nodo("button", "Ver borrador", "ver-consulta");
+        abrir.type = "button";
+        abrir.setAttribute("aria-label", `Ver borrador de ${oferta.id}`);
+        abrir.addEventListener("click", () => abrirBorrador(oferta.id));
+        veredicto.append(abrir);
+      }
+      const datos = [
+        ["Potencia", nodo("td", oferta.copiaDe ? `Copia de ${oferta.copiaDe}` : textoPotencia(oferta.potencia))],
+        ["Precio", precio],
+        ["Entrega", nodo("td", oferta.entregaDias == null ? "—" : `${oferta.entregaDias} días`)],
+        ["Garantía", nodo("td", oferta.copiaDe ? "—" : oferta.garantiaMeses == null ? "Pendiente" : `${oferta.garantiaMeses} meses`)],
+        ["Estado", veredicto],
+      ];
+      fila.append(id);
+      for (const [campo, valor] of datos) {
+        const etiqueta = nodo("span", campo, "etiqueta-movil");
+        etiqueta.setAttribute("aria-hidden", "true");
+        valor.prepend(etiqueta);
+        fila.append(valor);
+      }
+      return fila;
+    }));
+    porId("preguntas").replaceChildren(...resultado.consultas.map((consulta) => {
+      const tarjeta = nodo("article", null, "pregunta");
+      const lista = nodo("ol");
+      lista.append(...consulta.preguntas.map((pregunta) => nodo("li", pregunta)));
+      tarjeta.append(nodo("h3", `Oferta ${consulta.oferta}`));
+      const oferta = resultado.ofertas.find(({ id }) => id === consulta.oferta);
+      if (oferta.estadoPotencia === "pendiente") tarjeta.append(nodo("p", oferta.motivoPotencia));
+      tarjeta.append(lista);
+      const detalle = nodo("details", null, "carta");
+      detalle.id = `carta-${consulta.oferta}`;
+      detalle.append(nodo("summary", "Abrir borrador"), nodo("pre", textoConsulta(consulta)));
+      tarjeta.append(detalle);
+      if (admiteAclaraciones && (oferta.estadoPotencia === "pendiente" || oferta.garantiaMeses === null)) {
+        const boton = nodo("button", "Registrar aclaración", "registrar-aclaracion");
+        boton.type = "button";
+        boton.setAttribute("aria-label", `Registrar aclaración de ${consulta.oferta}`);
+        boton.addEventListener("click", () => abrirAclaracion(oferta, consulta));
+        tarjeta.append(boton);
+      }
+      return tarjeta;
+    }));
+    porId("sin-preguntas").hidden = resultado.consultas.length !== 0;
+    mostrarInforme(resultado, condiciones, diferencias);
+    porId("resultado").hidden = false;
+    porId("error").hidden = true;
+  }
+
+  function informarError(error) {
+    entradaActiva = null;
+    evidenciaActiva = null;
+    porId("evidencia-ia").hidden = true;
+    porId("informe-caso").hidden = true;
+    porId("evidencia-contexto").textContent = "Corrige la entrada para generar el informe del caso.";
+    porId("resultado").hidden = true;
+    porId("error").hidden = false;
+    porId("error").textContent = error.message;
+  }
+
+  function mostrarCaso(datos, resultado, texto) {
+    entradaActiva = datos;
+    porId("evidencia-ia").hidden = true;
+    editor.value = texto;
+    mostrar(resultado);
+    porId("evidencia-contexto").textContent = selector.value === "simulacion"
+      ? `Caso actualizado con la aclaración ficticia de ${ultimaAclaracion}. Las citas indican qué datos se simularon.`
+      : `${selector.selectedOptions[0].textContent}. Las reglas se aplicaron a los datos estructurados de este caso.`;
+  }
+
+  function cargar(texto) {
+    try {
+      const datos = leerCaso(texto);
+      mostrarCaso(datos, evaluar(datos), texto);
+      return true;
+    } catch (error) {
+      editor.value = texto;
+      informarError(error);
+      return false;
+    }
+  }
+
+  function personalizar(texto) {
+    datosPersonalizados = texto;
+    selector.querySelector('option[value="personalizado"]').hidden = false;
+    selector.value = "personalizado";
+    return cargar(texto);
+  }
+  function mostrarEditor(abierto) {
+    porId("editor-entrada").hidden = !abierto;
+    porId("editar-entrada").setAttribute("aria-expanded", String(abierto));
+    if (abierto) editor.focus();
+  }
+  porId("editar-entrada").addEventListener("click", () => mostrarEditor(porId("editor-entrada").hidden));
+  selector.addEventListener("change", () => {
+    mostrarEditor(false);
+    if (selector.value === "gemma") mostrarCaptura();
+    else if (selector.value === "en-vivo") mostrarCaptura(corridaEnVivo);
+    else if (selector.value === "personalizado") cargar(datosPersonalizados);
+    else if (selector.value === "solicitud") cargar(datosSolicitud);
+    else if (selector.value === "simulacion") cargar(datosSimulados);
+    else cargar(JSON.stringify(ejemplos[selector.value], null, 2));
+  });
+  porId("archivo").addEventListener("change", async (evento) => {
+    const archivo = evento.target.files[0];
+    if (!archivo) return;
+    try {
+      if (archivo.size > MAX_BYTES) throw new Error("El archivo supera 128 KiB.");
+      if (personalizar(await archivo.text())) mostrarEditor(false);
+    } catch (error) {
+      informarError(error);
+    } finally {
+      evento.target.value = "";
+    }
+  });
+  porId("analizar").addEventListener("click", () => {
+    if (personalizar(editor.value)) {
+      mostrarEditor(false);
+      porId("editar-entrada").focus();
+    }
+  });
+  function mostrarCaptura(corrida = captura) {
+    entradaActiva = corrida.entrada;
+    editor.value = JSON.stringify(entradaActiva, null, 2);
+    const resultado = evaluar(entradaActiva);
+    resultado.extraccion = corrida.resultado.extraccion;
+    resultado.decisiones.push(...corrida.resultado.decisiones.filter(({ regla }) =>
+      regla.startsWith("evidencia de ") || regla === "condición comercial"));
+    if (corrida.resultado.modoRedaccion) {
+      for (const consulta of resultado.consultas) {
+        consulta.redaccion = corrida.resultado.consultas.find(({ oferta }) => oferta === consulta.oferta)?.redaccion;
+      }
+      resultado.modoRedaccion = corrida.resultado.modoRedaccion;
+    }
+    mostrar(resultado);
+    porId("evidencia-ia").open = false;
+    porId("evidencia-ia").hidden = false;
+    porId("evidencia-contexto").textContent = corrida === captura
+      ? "Corrida guardada de Gemma 4 E2B en RunPod con el caso original de Orinoco."
+      : "Análisis en vivo de Gemma en RunPod con las cotizaciones ingresadas.";
+    porId("texto-captura").textContent = corrida.texto;
+    porId("json-extraccion").textContent = JSON.stringify(corrida.extraccion, null, 2);
+    porId("json-redaccion").textContent = JSON.stringify(corrida.redaccion, null, 2);
+    porId("detalle-redaccion").hidden = !corrida.redaccion;
+    porId("evidencia-observacion").textContent = corrida.resultado.extraccion.map(({ oferta, campo, motivo, fuente }) => {
+      const estado = fuente ? "Dato pendiente" : "Cita descartada";
+      return `${estado} en la oferta ${oferta} para «${campo}». ${motivo}`;
+    }).join(" ");
+  }
+
+  if (captura) {
+    selector.querySelector('option[value="gemma"]').hidden = false;
+    selector.value = "gemma";
+    mostrarCaptura();
+  } else {
+    selector.value = "orinoco";
+    cargar(JSON.stringify(ejemplos.orinoco, null, 2));
+  }
+
+  const camposCompra = {
+    potenciaMinima: porId("compra-potencia"),
+    plazoMaxDias: porId("compra-plazo"),
+    garantiaMinMeses: porId("compra-garantia"),
+    tasaEUR: porId("compra-cambio"),
+  };
+  const formularioCompra = porId("formulario-solicitud");
+  const formatoCompra = porId("compra-formato");
+  const ejemploCompra = porId("compra-ejemplo");
+  const textoCompra = porId("compra-texto");
+  const jsonCompra = porId("compra-json");
+  const archivoCompra = porId("compra-archivo");
+  const errorCompra = porId("compra-error");
+  const estadoCompra = porId("compra-estado");
+  const textoOfertas = ({ ofertas }) => ofertas.map(({ fuente }) => fuente.texto).join("\n");
+  const textoOriginal = textoOfertas(original);
+
+  function cargarEjemplo() {
+    const ejemplo = ejemplos[ejemploCompra.value];
+    camposCompra.potenciaMinima.value = ejemplo?.solicitud.potencia.valor ?? "";
+    camposCompra.plazoMaxDias.value = ejemplo?.solicitud.plazoMaxDias ?? "";
+    camposCompra.garantiaMinMeses.value = ejemplo?.solicitud.garantiaMinMeses ?? "";
+    camposCompra.tasaEUR.value = ejemplo?.cambiosAUSD.EUR?.tasa ?? "";
+    textoCompra.value = ejemplo ? textoOfertas(ejemplo) : "";
+    jsonCompra.value = ejemplo ? JSON.stringify(ejemplo.ofertas, null, 2) : "";
+    errorCompra.hidden = true;
+  }
+
+  function actualizarFormato() {
+    const json = formatoCompra.value === "json";
+    porId("compra-json-panel").hidden = !json;
+    porId("compra-texto-panel").hidden = json;
+    archivoCompra.accept = json ? ".json,application/json" : ".txt,text/plain";
+    porId("compra-modo").textContent = json
+      ? "Los campos se comparan con reglas en el navegador."
+      : "El caso original reutiliza su captura. Un caso editado consulta a Gemma en RunPod.";
+    errorCompra.hidden = true;
+  }
+  ejemploCompra.addEventListener("change", cargarEjemplo);
+  formatoCompra.addEventListener("change", actualizarFormato);
+  for (const input of [textoCompra, jsonCompra, ...Object.values(camposCompra)]) {
+    input.addEventListener("input", () => { ejemploCompra.value = "propio"; });
+  }
+  archivoCompra.addEventListener("change", async () => {
+    const archivo = archivoCompra.files[0];
+    if (!archivo) return;
+    const json = formatoCompra.value === "json";
+    try {
+      if (archivo.size > (json ? MAX_BYTES : 48_000)) throw new Error("El archivo supera el límite del formato.");
+      const contenido = await archivo.text();
+      if (!json && contenido.length > 12000) throw new Error("Ingresa hasta 12.000 caracteres de cotizaciones.");
+      const destino = json ? jsonCompra : textoCompra;
+      destino.value = contenido;
+      ejemploCompra.value = "propio";
+      errorCompra.hidden = true;
+      destino.focus();
+    } catch (error) {
+      errorCompra.textContent = error.message;
+      errorCompra.hidden = false;
+    } finally {
+      archivoCompra.value = "";
+    }
+  });
+  cargarEjemplo();
+  actualizarFormato();
+
+  function requisitosOriginales({ potenciaMinima, plazoMaxDias, garantiaMinMeses, tasaEUR }) {
+    return potenciaMinima === original.solicitud.potencia.valor &&
+      plazoMaxDias === (original.solicitud.plazoMaxDias ?? null) &&
+      garantiaMinMeses === (original.solicitud.garantiaMinMeses ?? null) &&
+      Number(tasaEUR) === Number(original.cambiosAUSD.EUR?.tasa);
+  }
+
+  formularioCompra.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const requisitos = {
+      potenciaMinima: camposCompra.potenciaMinima.valueAsNumber,
+      plazoMaxDias: camposCompra.plazoMaxDias.value === "" ? null : camposCompra.plazoMaxDias.valueAsNumber,
+      garantiaMinMeses: camposCompra.garantiaMinMeses.value === "" ? null : camposCompra.garantiaMinMeses.valueAsNumber,
+      tasaEUR: camposCompra.tasaEUR.value,
+    };
+    const controles = [...formularioCompra.querySelectorAll("input, select, textarea, button")];
+    errorCompra.hidden = true;
+    try {
+      const configuracion = configurarCompra(requisitos);
+      if (formatoCompra.value === "json") {
+        const ofertas = leerCaso(jsonCompra.value);
+        const entrada = { ...configuracion, ofertas };
+        const resultado = evaluar(entrada);
+        datosSolicitud = JSON.stringify(entrada, null, 2);
+        selector.querySelector('option[value="solicitud"]').hidden = false;
+        selector.value = "solicitud";
+        mostrarCaso(entrada, resultado, datosSolicitud);
+      } else if (captura && requisitosOriginales(requisitos) &&
+        (textoCompra.value === textoOriginal || textoCompra.value === captura.texto)) {
+        selector.value = "gemma";
+        mostrarCaptura();
+      } else {
+        if (!textoCompra.value.trim()) throw new Error("Ingresa el texto de al menos una cotización.");
+        if (location.protocol === "file:") throw new Error("Abre la demo publicada para usar Gemma en vivo o selecciona JSON con reglas.");
+        controles.forEach((control) => { control.disabled = true; });
+        estadoCompra.textContent = "Gemma está leyendo las cotizaciones. Si RunPod arranca un trabajador, puede tomar unos minutos.";
+        const respuesta = await fetch("/api/procesar", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ texto: textoCompra.value, requisitos }),
+        });
+        const datos = await respuesta.json().catch(() => ({}));
+        if (!respuesta.ok) throw new Error(datos.error ?? "El análisis en vivo no respondió. Puedes reintentar o usar JSON con reglas.");
+        corridaEnVivo = datos;
+        selector.querySelector('option[value="en-vivo"]').hidden = false;
+        selector.value = "en-vivo";
+        mostrarCaptura(corridaEnVivo);
+      }
+      porId("entrada-avanzada").open = false;
+      mostrarEditor(false);
+      aclaracionEnCurso = null;
+      location.hash = "comparacion";
+    } catch (error) {
+      errorCompra.textContent = error.message;
+      errorCompra.hidden = false;
+    } finally {
+      controles.forEach((control) => { control.disabled = false; });
+      estadoCompra.textContent = "";
+    }
+  });
+
+  const potenciaSimulada = porId("sim-potencia");
+  const unidadSimulada = porId("sim-unidad");
+  const regimenSimulado = porId("sim-regimen");
+  const garantiaSimulada = porId("sim-garantia");
+  const camposPotencia = porId("aclaracion-potencia");
+
+  function abrirAclaracion(oferta, consulta) {
+    const requierePotencia = oferta.estadoPotencia === "pendiente";
+    aclaracionEnCurso = { caso: entradaActiva, oferta, requierePotencia };
+    porId("titulo-aclaracion").textContent = `Registrar aclaración de ${oferta.id}`;
+    porId("aclaracion-preguntas").replaceChildren(...consulta.preguntas.map((pregunta) => nodo("li", pregunta)));
+    porId("aclaracion-ejemplo").textContent = requierePotencia
+      ? "La respuesta de ejemplo confirma 1.200 kW COP y 12 meses de garantía."
+      : "La respuesta de ejemplo confirma 12 meses de garantía.";
+    camposPotencia.hidden = !requierePotencia;
+    potenciaSimulada.value = "";
+    unidadSimulada.value = "kW";
+    regimenSimulado.value = "COP";
+    garantiaSimulada.value = oferta.garantiaMeses ?? "";
+    porId("sim-error").hidden = true;
+    location.hash = "simular";
+  }
+
+  porId("usar-ejemplo").addEventListener("click", () => {
+    if (aclaracionEnCurso.requierePotencia) {
+      potenciaSimulada.value = 1200;
+      unidadSimulada.value = "kW";
+      regimenSimulado.value = "COP";
+    }
+    garantiaSimulada.value = 12;
+    porId("sim-error").hidden = true;
+  });
+
+  porId("formulario-aclaracion").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const { caso, oferta, requierePotencia } = aclaracionEnCurso;
+    const error = porId("sim-error");
+    const potencia = requierePotencia && potenciaSimulada.value
+      ? { valor: potenciaSimulada.valueAsNumber, unidad: unidadSimulada.value, regimen: regimenSimulado.value }
+      : oferta.potencia;
+    const garantiaMeses = garantiaSimulada.value === "" ? null : garantiaSimulada.valueAsNumber;
+    const nueva = crearCasoSimulado(caso, { ofertaId: oferta.id, potencia, garantiaMeses });
+    const actualizada = nueva.ofertas.find(({ id }) => id === oferta.id);
+    const anterior = caso.ofertas.find(({ id }) => id === oferta.id);
+    if (JSON.stringify(actualizada) === JSON.stringify(anterior)) {
+      error.textContent = "Ingresa al menos un dato nuevo de la respuesta.";
+      error.hidden = false;
+      return;
+    }
+    let resultado;
+    try {
+      resultado = evaluar(nueva);
+    } catch (fallo) {
+      error.textContent = fallo.message;
+      error.hidden = false;
+      return;
+    }
+    ultimaAclaracion = oferta.id;
+    datosSimulados = JSON.stringify(nueva, null, 2);
+    selector.querySelector('option[value="simulacion"]').hidden = false;
+    selector.value = "simulacion";
+    porId("entrada-avanzada").open = false;
+    mostrarEditor(false);
+    mostrarCaso(nueva, resultado, datosSimulados);
+    location.hash = "comparacion";
+  });
+
+  function navegar(evento) {
+    const solicitado = location.hash.slice(1);
+    const verGemma = solicitado === "gemma" && captura;
+    if (verGemma) {
+      selector.value = "gemma";
+      mostrarEditor(false);
+      mostrarCaptura();
+    }
+    const disponible = solicitado === "comparacion" || solicitado === "evidencia" ||
+      (solicitado === "simular" && aclaracionEnCurso);
+    const vista = verGemma ? "evidencia" : disponible ? solicitado : "solicitud";
+    for (const panel of document.querySelectorAll("[data-vista]")) panel.hidden = panel.id !== vista;
+    for (const enlace of document.querySelectorAll("[data-nav]")) {
+      if (enlace.dataset.nav === vista) enlace.setAttribute("aria-current", "page");
+      else enlace.removeAttribute("aria-current");
+    }
+    if (evento) {
+      window.scrollTo(0, 0);
+      porId(vista).querySelector("h1").focus({ preventScroll: true });
+    }
+  }
+  navegar();
+  window.addEventListener("hashchange", navegar);
+}
+
+iniciarPagina({ crearCasoSimulado, configurarCompra, evaluar, leerCaso, referencia, textoConsulta, textoPotencia, MAX_BYTES }, {"orinoco":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"fuente":{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}},"cambiosAUSD":{"EUR":{"tasa":"1.10","fuente":{"archivo":"enunciado.txt","linea":6,"texto":"Cambio ficticio: 1 EUR = 1,10 USD."}}},"ofertas":[{"id":"A","potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"185000.00"},"entregaDias":21,"garantiaMeses":12,"fuente":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."}},{"id":"B","potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"160000.00"},"entregaDias":14,"garantiaMeses":null,"fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."}},{"id":"C","potencia":{"valor":1250,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"EUR","importe":"170000.00"},"entregaDias":35,"garantiaMeses":null,"fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."}},{"id":"A2","copiaDe":"A","fuente":{"archivo":"enunciado.txt","linea":5,"texto":"A2: copia exacta de A."}}]},"variantes":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"plazoMaxDias":20,"garantiaMinMeses":12,"fuente":{"archivo":"variantes.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP, entrega máxima 20 días y garantía mínima 12 meses."}},"cambiosAUSD":{},"ofertas":[{"id":"D","potencia":{"valor":1199,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"140000.00"},"entregaDias":10,"garantiaMeses":12,"fuente":{"archivo":"variantes.txt","linea":2,"texto":"D: 1.199 kW COP, USD 140.000, entrega 10 días, garantía 12 meses."}},{"id":"E","potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"190000.00"},"entregaDias":20,"garantiaMeses":18,"fuente":{"archivo":"variantes.txt","linea":3,"texto":"E: 1.200 kW COP, USD 190.000, entrega 20 días, garantía 18 meses."}},{"id":"F","potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"155000.00"},"entregaDias":15,"garantiaMeses":null,"fuente":{"archivo":"variantes.txt","linea":4,"texto":"F: 1.500 kVA PRP, USD 155.000, entrega 15 días, garantía no indicada."}}]}}, {"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP.\nA: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses.\nB: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada.\nC: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada.\nA2: copia exacta de A.\nCambio ficticio: 1 EUR = 1,10 USD.\n","extraccion":{"ofertas":[{"copia":{"cita":"copia exacta de A.","linea":5},"entrega":{"cita":"entrega 21 días","linea":2},"garantia":{"cita":"garantía 12 meses","linea":2},"id":"A","potencia":{"cita":"1.200 kW COP","linea":2},"precio":{"cita":"USD 185.000","linea":2}},{"copia":null,"entrega":{"cita":"entrega 14 días","linea":3},"garantia":null,"id":"B","potencia":{"cita":"1.500 kVA PRP","linea":3},"precio":{"cita":"USD 160.000","linea":3}},{"copia":null,"entrega":{"cita":"entrega 35 días","linea":4},"garantia":null,"id":"C","potencia":{"cita":"1.250 kW COP","linea":4},"precio":{"cita":"EUR 170.000","linea":4}},{"copia":{"cita":"copia exacta de A.","linea":5},"entrega":null,"garantia":null,"id":"A2","potencia":null,"precio":null}]},"redaccion":{"borradores":[{"cierre":"Agradecemos su pronta respuesta para continuar con el análisis.","introduccion":"Agradecemos su propuesta; para continuar con la evaluación requerimos confirmación sobre estos aspectos:","oferta":"B","saludo":"Estimados:"},{"cierre":"Quedamos atentos a sus comentarios. Saludos cordiales.","introduccion":"En relación con la cotización recibida, solicitamos precisar los siguientes puntos:","oferta":"C","saludo":"Estimados:"}]},"entrada":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"fuente":{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}},"cambiosAUSD":{"EUR":{"tasa":"1.10","fuente":{"archivo":"enunciado.txt","linea":6,"texto":"Cambio ficticio: 1 EUR = 1,10 USD."}}},"ofertas":[{"id":"A","fuente":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":2,"texto":"1.200 kW COP"},"precio":{"archivo":"enunciado.txt","linea":2,"texto":"USD 185.000"},"entrega":{"archivo":"enunciado.txt","linea":2,"texto":"entrega 21 días"},"garantia":{"archivo":"enunciado.txt","linea":2,"texto":"garantía 12 meses"}},"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"185000"},"entregaDias":21,"garantiaMeses":12},{"id":"B","fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."},"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":3,"texto":"1.500 kVA PRP"},"precio":{"archivo":"enunciado.txt","linea":3,"texto":"USD 160.000"},"entrega":{"archivo":"enunciado.txt","linea":3,"texto":"entrega 14 días"}},"potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"160000"},"entregaDias":14,"garantiaMeses":null},{"id":"C","fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."},"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":4,"texto":"1.250 kW COP"},"precio":{"archivo":"enunciado.txt","linea":4,"texto":"EUR 170.000"},"entrega":{"archivo":"enunciado.txt","linea":4,"texto":"entrega 35 días"}},"potencia":{"valor":1250,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"EUR","importe":"170000"},"entregaDias":35,"garantiaMeses":null},{"id":"A2","copiaDe":"A","fuente":{"archivo":"enunciado.txt","linea":5,"texto":"copia exacta de A."}}]},"resultado":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"fuente":{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."},"plazoMaxDias":null,"garantiaMinMeses":null},"ofertas":[{"id":"A","fuente":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"185000"},"entregaDias":21,"garantiaMeses":12,"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":2,"texto":"1.200 kW COP"},"precio":{"archivo":"enunciado.txt","linea":2,"texto":"USD 185.000"},"entrega":{"archivo":"enunciado.txt","linea":2,"texto":"entrega 21 días"},"garantia":{"archivo":"enunciado.txt","linea":2,"texto":"garantía 12 meses"}},"estadoPotencia":"cumple","estadoOferta":"cumple","motivoPotencia":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","precioUSD":"185000.00"},{"id":"B","fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."},"potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"160000"},"entregaDias":14,"garantiaMeses":null,"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":3,"texto":"1.500 kVA PRP"},"precio":{"archivo":"enunciado.txt","linea":3,"texto":"USD 160.000"},"entrega":{"archivo":"enunciado.txt","linea":3,"texto":"entrega 14 días"}},"estadoPotencia":"pendiente","estadoOferta":"pendiente","motivoPotencia":"La oferta declara 1500 kVA PRP y la solicitud exige 1200 kW COP.","precioUSD":"160000.00"},{"id":"C","fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."},"potencia":{"valor":1250,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"EUR","importe":"170000"},"entregaDias":35,"garantiaMeses":null,"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":4,"texto":"1.250 kW COP"},"precio":{"archivo":"enunciado.txt","linea":4,"texto":"EUR 170.000"},"entrega":{"archivo":"enunciado.txt","linea":4,"texto":"entrega 35 días"}},"estadoPotencia":"cumple","estadoOferta":"cumple","motivoPotencia":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","precioUSD":"187000.00"},{"id":"A2","copiaDe":"A","fuente":{"archivo":"enunciado.txt","linea":5,"texto":"copia exacta de A."},"estadoPotencia":"duplicada","fuenteOriginal":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},"precioUSD":null}],"decisiones":[{"oferta":"A","regla":"potencia","estado":"cumple","motivo":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"1.200 kW COP"},{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}]},{"oferta":"A","regla":"precio","estado":"en USD","motivo":"Se conserva el importe en su moneda original.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"USD 185.000"}]},{"oferta":"A","regla":"entrega","estado":"informada","motivo":"Entrega declarada en 21 días.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"entrega 21 días"}]},{"oferta":"A","regla":"garantía","estado":"informada","motivo":"Garantía declarada de 12 meses.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"garantía 12 meses"}]},{"oferta":"B","regla":"potencia","estado":"pendiente","motivo":"La oferta declara 1500 kVA PRP y la solicitud exige 1200 kW COP.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"1.500 kVA PRP"},{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}]},{"oferta":"B","regla":"precio","estado":"en USD","motivo":"Se conserva el importe en su moneda original.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"USD 160.000"}]},{"oferta":"B","regla":"entrega","estado":"informada","motivo":"Entrega declarada en 14 días.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"entrega 14 días"}]},{"oferta":"B","regla":"garantía","estado":"pendiente","motivo":"La garantía no está indicada.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."}]},{"oferta":"C","regla":"potencia","estado":"cumple","motivo":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"1.250 kW COP"},{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}]},{"oferta":"C","regla":"precio","estado":"convertido","motivo":"170000 EUR × 1.10 = 187000.00 USD.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"EUR 170.000"},{"archivo":"enunciado.txt","linea":6,"texto":"Cambio ficticio: 1 EUR = 1,10 USD."}]},{"oferta":"C","regla":"entrega","estado":"informada","motivo":"Entrega declarada en 35 días.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"entrega 35 días"}]},{"oferta":"C","regla":"garantía","estado":"pendiente","motivo":"La garantía no está indicada.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."}]},{"oferta":"A2","regla":"duplicado","estado":"excluida","motivo":"La fuente identifica una copia de A.","fuentes":[{"archivo":"enunciado.txt","linea":5,"texto":"copia exacta de A."},{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."}]},{"oferta":"A","regla":"comparación comercial","estado":"provisional","motivo":"Iguala o mejora precio y plazo de cada oferta comparable, con ventaja en al menos uno de ambos.","fuentes":[{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."},{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."}]},{"oferta":"A","regla":"evidencia de copia","estado":"pendiente","motivo":"La línea citada está fuera del bloque de esta oferta.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."}]}],"consultas":[{"oferta":"B","motivos":["potencia","garantia"],"preguntas":["¿Podrían compartir la ficha del fabricante con la potencia nominal COP en kW del equipo ofertado?","¿Podrían confirmar la duración de la garantía y qué cubre?"],"fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."},"redaccion":{"saludo":"Estimados:","introduccion":"Agradecemos su propuesta; para continuar con la evaluación requerimos confirmación sobre estos aspectos:","cierre":"Agradecemos su pronta respuesta para continuar con el análisis."}},{"oferta":"C","motivos":["garantia"],"preguntas":["¿Podrían confirmar la duración de la garantía y qué cubre?"],"fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."},"redaccion":{"saludo":"Estimados:","introduccion":"En relación con la cotización recibida, solicitamos precisar los siguientes puntos:","cierre":"Quedamos atentos a sus comentarios. Saludos cordiales."}}],"pendientesComprador":[],"recomendacion":{"oferta":"A","motivo":"Iguala o mejora precio y plazo de cada oferta comparable, con ventaja en al menos uno de ambos.","comparables":["A","C"],"diferencias":[{"frenteA":"C","ahorroUSD":"2000.00","diasMenos":14}]},"extraccion":[{"oferta":"A","campo":"copia","estado":"pendiente","motivo":"La línea citada está fuera del bloque de esta oferta."}],"modoRedaccion":"Gemma con preguntas verificadas"}});
+</script>
+</body>
+</html>

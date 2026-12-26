@@ -1,0 +1,127 @@
+{
+  "modelo": "google/gemma-4-e2b-it",
+  "proveedor": "Runpod",
+  "texto": "Solicitud ficticia: generador de al menos 1.200 kW COP.\nA: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses.\nB: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada.\nC: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada.\nA2: copia exacta de A.\nCambio ficticio: 1 EUR = 1,10 USD.\n",
+  "solicitud": {
+    "potencia": {
+      "valor": 1200,
+      "unidad": "kW",
+      "regimen": "COP"
+    },
+    "fuente": {
+      "archivo": "enunciado.txt",
+      "linea": 1,
+      "texto": "Solicitud ficticia: generador de al menos 1.200 kW COP."
+    }
+  },
+  "cambiosAUSD": {
+    "EUR": {
+      "tasa": "1.10",
+      "fuente": {
+        "archivo": "enunciado.txt",
+        "linea": 6,
+        "texto": "Cambio ficticio: 1 EUR = 1,10 USD."
+      }
+    }
+  },
+  "extraccion": {
+    "datos": {
+      "ofertas": [
+        {
+          "copia": {
+            "cita": "copia exacta de A.",
+            "linea": 5
+          },
+          "entrega": {
+            "cita": "entrega 21 días",
+            "linea": 2
+          },
+          "garantia": {
+            "cita": "garantía 12 meses",
+            "linea": 2
+          },
+          "id": "A",
+          "potencia": {
+            "cita": "1.200 kW COP",
+            "linea": 2
+          },
+          "precio": {
+            "cita": "USD 185.000",
+            "linea": 2
+          }
+        },
+        {
+          "copia": null,
+          "entrega": {
+            "cita": "entrega 14 días",
+            "linea": 3
+          },
+          "garantia": null,
+          "id": "B",
+          "potencia": {
+            "cita": "1.500 kVA PRP",
+            "linea": 3
+          },
+          "precio": {
+            "cita": "USD 160.000",
+            "linea": 3
+          }
+        },
+        {
+          "copia": null,
+          "entrega": {
+            "cita": "entrega 35 días",
+            "linea": 4
+          },
+          "garantia": null,
+          "id": "C",
+          "potencia": {
+            "cita": "1.250 kW COP",
+            "linea": 4
+          },
+          "precio": {
+            "cita": "EUR 170.000",
+            "linea": 4
+          }
+        },
+        {
+          "copia": {
+            "cita": "copia exacta de A.",
+            "linea": 5
+          },
+          "entrega": null,
+          "garantia": null,
+          "id": "A2",
+          "potencia": null,
+          "precio": null
+        }
+      ]
+    },
+    "metricas": {
+      "colaMs": 165896,
+      "ejecucionMs": 7978
+    }
+  },
+  "redaccion": {
+    "datos": {
+      "borradores": [
+        {
+          "cierre": "Agradecemos su pronta respuesta para continuar con el análisis.",
+          "introduccion": "Agradecemos su propuesta; para continuar con la evaluación requerimos confirmación sobre estos aspectos:",
+          "oferta": "B",
+          "saludo": "Estimados:"
+        },
+        {
+          "cierre": "Quedamos atentos a sus comentarios. Saludos cordiales.",
+          "introduccion": "En relación con la cotización recibida, solicitamos precisar los siguientes puntos:",
+          "oferta": "C",
+          "saludo": "Estimados:"
+        }
+      ]
+    },
+    "metricas": {
+      "colaMs": 152543,
+      "ejecucionMs": 4741
+    }
+  }
+}

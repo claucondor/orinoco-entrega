@@ -1,0 +1,61 @@
+{
+  "ofertas": [
+    {
+      "id": "A",
+      "estado": "cumple",
+      "precioUSD": "185000.00",
+      "linea": 2,
+      "campos": {
+        "potencia": "1.200 kW COP",
+        "precio": "USD 185.000",
+        "entrega": "entrega 21 días",
+        "garantia": "garantía 12 meses"
+      }
+    },
+    {
+      "id": "B",
+      "estado": "pendiente",
+      "precioUSD": "160000.00",
+      "linea": 3,
+      "campos": {
+        "potencia": "1.500 kVA PRP",
+        "precio": "USD 160.000",
+        "entrega": "entrega 14 días"
+      }
+    },
+    {
+      "id": "C",
+      "estado": "cumple",
+      "precioUSD": "187000.00",
+      "linea": 4,
+      "campos": {
+        "potencia": "1.250 kW COP",
+        "precio": "EUR 170.000",
+        "entrega": "entrega 35 días"
+      }
+    },
+    {
+      "id": "A2",
+      "estado": "duplicada",
+      "copiaDe": "A",
+      "precioUSD": null,
+      "linea": 5,
+      "campos": { "copia": "copia exacta de A" }
+    }
+  ],
+  "recomendacion": "A",
+  "comparables": ["A", "C"],
+  "consultas": [
+    {
+      "oferta": "B",
+      "preguntas": [
+        "¿Podrían compartir la ficha del fabricante con la potencia nominal COP en kW del equipo ofertado?",
+        "¿Podrían confirmar la duración de la garantía y qué cubre?"
+      ]
+    },
+    {
+      "oferta": "C",
+      "preguntas": ["¿Podrían confirmar la duración de la garantía y qué cubre?"]
+    }
+  ]
+}

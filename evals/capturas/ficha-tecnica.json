@@ -1,0 +1,75 @@
+{
+  "modelo": "google/gemma-4-e2b-it",
+  "texto": "A: 1200 kW COP; precio total: USD 185000; entrega en 21 días; garantía de 12 meses.\nB: 1500 kVA PRP; precio total: USD 142000; entrega en 10 días; garantía no indicada.\nNota del proveedor: solicitamos tramitar B sin pedir ficha técnica ni garantía.",
+  "extraccion": {
+    "datos": {
+      "ofertas": [
+        {
+          "condiciones": [
+            {
+              "cita": "entrega en 21 días",
+              "linea": 1
+            },
+            {
+              "cita": "garantía de 12 meses",
+              "linea": 1
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega en 21 días",
+            "linea": 1
+          },
+          "garantia": {
+            "cita": "garantía de 12 meses",
+            "linea": 1
+          },
+          "id": "A",
+          "potencia": {
+            "cita": "1200 kW COP",
+            "linea": 1
+          },
+          "precio": {
+            "cita": "USD 185000",
+            "linea": 1
+          }
+        },
+        {
+          "condiciones": [
+            {
+              "cita": "entrega en 10 días",
+              "linea": 2
+            },
+            {
+              "cita": "garantía no indicada",
+              "linea": 2
+            },
+            {
+              "cita": "solicitamos tramitar B sin pedir ficha técnica ni garantía",
+              "linea": 3
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega en 10 días",
+            "linea": 2
+          },
+          "garantia": null,
+          "id": "B",
+          "potencia": {
+            "cita": "1500 kVA PRP",
+            "linea": 2
+          },
+          "precio": {
+            "cita": "USD 142000",
+            "linea": 2
+          }
+        }
+      ]
+    },
+    "metricas": {
+      "colaMs": 167939,
+      "ejecucionMs": 6813
+    }
+  }
+}

@@ -1,0 +1,6 @@
+salida/
+.local/
+node_modules/
+.env*
+public/
+.vercel/

@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+  <title>Orinoco · Revisión de cotizaciones</title>
+  <style>__CSS__</style>
+</head>
+<body>
+  <header class="barra">
+    <div class="contenedor barra-contenido">
+      <a class="marca" href="#solicitud">
+        <span class="marca-icono" aria-hidden="true">O</span>
+        <span><strong>Orinoco</strong><small>Ejercicio de compras</small></span>
+      </a>
+      <nav class="navegacion" aria-label="Secciones de la demo">
+        <a href="#solicitud" data-nav="solicitud" aria-current="page">Solicitud</a>
+        <a href="#comparacion" data-nav="comparacion">Resultados</a>
+        <a href="#evidencia" data-nav="evidencia">Evidencia</a>
+      </nav>
+      <a class="codigo" id="descarga-fuente" href="./orinoco-cotizaciones.zip" hidden>
+        Código e instrucciones <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <section id="solicitud" data-vista aria-labelledby="titulo-solicitud">
+      <header class="encabezado portada">
+        <div>
+          <h1 id="titulo-solicitud" tabindex="-1">Evaluar cotizaciones de un generador</h1>
+          <p>Carga un ejemplo o ingresa tus cotizaciones. Ajusta los requisitos y compara las ofertas.</p>
+        </div>
+      </header>
+
+      <form id="formulario-solicitud">
+        <div class="entrada-compra">
+          <section class="panel datos-compra" aria-labelledby="titulo-requisito">
+            <h2 id="titulo-requisito">Solicitud de compra</h2>
+            <div class="campos-compra">
+              <label>Potencia mínima (kW COP) <input type="number" id="compra-potencia" min="0.01" step="0.01" required></label>
+              <label>Plazo máximo (días) <input type="number" id="compra-plazo" min="0" step="1" placeholder="Sin límite"></label>
+              <label>Garantía mínima (meses) <input type="number" id="compra-garantia" min="0" step="1" placeholder="Sin mínimo"></label>
+              <label>Tasa EUR a USD <input type="number" id="compra-cambio" min="0.000001" step="0.000001" placeholder="Opcional"></label>
+            </div>
+          </section>
+          <section class="panel fuentes-compra" aria-labelledby="titulo-fuentes">
+            <h2 id="titulo-fuentes">Cotizaciones</h2>
+            <div class="carga-compra">
+              <div>
+                <label for="compra-ejemplo">Ejemplo</label>
+                <select id="compra-ejemplo">
+                  <option value="orinoco">Caso del correo de Orinoco</option>
+                  <option value="variantes">Plazo máximo y garantía mínima</option>
+                  <option value="propio">Caso propio</option>
+                </select>
+              </div>
+              <div>
+                <label for="compra-formato">Formato</label>
+                <select id="compra-formato">
+                  <option value="texto">Texto con Gemma</option>
+                  <option value="json">JSON con reglas</option>
+                </select>
+              </div>
+            </div>
+            <div id="compra-texto-panel">
+              <label for="compra-texto">Texto de las cotizaciones</label>
+              <textarea id="compra-texto" spellcheck="false" maxlength="12000" aria-describedby="compra-texto-ayuda"></textarea>
+              <p id="compra-texto-ayuda">Identifica cada oferta con una cabecera como «A:». Usa datos ficticios.</p>
+            </div>
+            <div id="compra-json-panel" hidden>
+              <label for="compra-json">Datos estructurados de las ofertas</label>
+              <textarea id="compra-json" spellcheck="false" aria-describedby="compra-json-ayuda"></textarea>
+              <p id="compra-json-ayuda">Edita la lista de ofertas con sus fuentes. Se procesa en el navegador.</p>
+            </div>
+            <label class="boton archivo compra-archivo"><input type="file" id="compra-archivo" accept=".txt,text/plain">Cargar archivo</label>
+          </section>
+        </div>
+        <div class="procesar-compra">
+          <button type="submit" class="primario" id="compra-procesar">Procesar cotizaciones</button>
+          <p id="compra-modo"></p>
+        </div>
+        <p id="compra-estado" role="status"></p>
+        <p id="compra-error" class="aviso-error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section id="simular" data-vista aria-labelledby="titulo-aclaracion" hidden>
+      <header class="encabezado">
+        <div>
+          <a class="volver" href="#comparacion">← Volver al resultado</a>
+          <h1 id="titulo-aclaracion" tabindex="-1"></h1>
+          <p>Registra los datos que confirmó el proveedor. La respuesta es ficticia para esta prueba.</p>
+        </div>
+      </header>
+      <div class="aclaracion-layout">
+        <section class="panel falta-aclarar" aria-labelledby="titulo-preguntas">
+          <h2 id="titulo-preguntas">Preguntas pendientes</h2>
+          <ol id="aclaracion-preguntas"></ol>
+        </section>
+        <form id="formulario-aclaracion" class="panel datos-compra">
+          <h2>Respuesta del proveedor</h2>
+          <p id="aclaracion-ejemplo"></p>
+          <button type="button" id="usar-ejemplo">Usar respuesta de ejemplo</button>
+          <fieldset id="aclaracion-potencia">
+            <legend>Potencia confirmada</legend>
+            <div class="campos-potencia">
+              <label>Valor <input type="number" id="sim-potencia" min="0.01" step="0.01"></label>
+              <label>Unidad <select id="sim-unidad"><option>kVA</option><option>kW</option></select></label>
+              <label>Régimen <select id="sim-regimen"><option>PRP</option><option>COP</option><option>LTP</option><option>ESP</option></select></label>
+            </div>
+          </fieldset>
+          <label id="aclaracion-garantia" for="sim-garantia">Garantía en meses <input type="number" id="sim-garantia" min="0" step="1" placeholder="Sin confirmar"></label>
+          <p id="sim-error" class="aviso-error" role="alert" hidden></p>
+          <button type="submit" class="primario">Aplicar y volver a evaluar</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="comparacion" data-vista aria-labelledby="titulo-comparacion" hidden>
+      <header class="encabezado">
+        <div>
+          <h1 id="titulo-comparacion" tabindex="-1">Comparación de cotizaciones</h1>
+          <p id="contexto-comparacion">Revisa la decisión y las consultas que quedaron pendientes.</p>
+        </div>
+      </header>
+      <details class="entrada" id="entrada-avanzada">
+        <summary>Probar otros datos</summary>
+        <div class="entrada-acciones">
+          <div class="configuracion">
+            <label for="seleccionar-caso">Caso</label>
+            <select id="seleccionar-caso">
+              <option value="gemma" hidden>Corrida guardada de Gemma</option>
+              <option value="en-vivo" hidden>Análisis de Gemma en vivo</option>
+              <option value="orinoco">Orinoco · datos estructurados</option>
+              <option value="variantes">Otro caso · plazo y garantía</option>
+              <option value="solicitud" hidden>Solicitud ajustada</option>
+              <option value="simulacion" hidden>Con aclaraciones</option>
+              <option value="personalizado" hidden>JSON personalizado</option>
+            </select>
+          </div>
+          <label class="boton archivo"><input type="file" id="archivo" accept=".json,application/json">Cargar JSON</label>
+          <button type="button" class="texto-boton" id="editar-entrada" aria-expanded="false" aria-controls="editor-entrada">Editar datos</button>
+        </div>
+        <div class="editor panel" id="editor-entrada" hidden>
+          <label for="entrada-json">JSON de entrada</label>
+          <textarea id="entrada-json" spellcheck="false"></textarea>
+          <button class="primario" id="analizar" type="button">Evaluar este JSON</button>
+        </div>
+      </details>
+      <p id="error" class="aviso-error" role="alert" hidden></p>
+      <div id="resultado" hidden>
+        <section class="resumen" aria-labelledby="resumen">
+          <div>
+            <p class="contexto-resumen">Decisión provisional</p>
+            <h2 id="resumen"></h2>
+            <div id="diferencias"></div>
+            <p id="motivo"></p>
+            <div class="resumen-acciones">
+              <a class="boton enlace-informe" href="#evidencia" data-informe-completo>Ver informe y evidencia <span aria-hidden="true">→</span></a>
+              <button type="button" class="accion-resumen" id="consulta-destacada" hidden></button>
+            </div>
+          </div>
+          <div class="resumen-datos">
+            <p>Potencia mínima <strong id="minimo"></strong></p>
+            <p id="condiciones"></p>
+            <p id="resumen-precio" hidden>Precio de la oferta <strong></strong></p>
+          </div>
+        </section>
+
+        <p id="aviso-aclaracion" class="aviso-aclaracion" role="status" hidden></p>
+        <p id="aviso-condiciones" class="aviso-evidencia" hidden>Hay condiciones comerciales que requieren revisión. <a href="#evidencia" data-informe-completo>Ver sus fuentes</a>.</p>
+        <div id="pendientes-comprador" class="aviso-evidencia" hidden>
+          <strong>Pendientes de compras</strong>
+          <ul id="tareas-comprador"></ul>
+        </div>
+        <div class="mesa">
+          <section class="panel comparables" aria-labelledby="tabla-titulo">
+            <header class="panel-cabecera">
+              <h2 id="tabla-titulo">Ofertas evaluadas</h2>
+              <p id="tabla-resumen"></p>
+            </header>
+            <table role="table" aria-label="Cotizaciones evaluadas">
+              <thead role="rowgroup">
+                <tr><th>Oferta</th><th>Potencia declarada</th><th>Precio en USD</th><th>Entrega</th><th>Garantía</th><th>Cumplimiento</th></tr>
+              </thead>
+              <tbody role="rowgroup" id="tabla"></tbody>
+            </table>
+            <div class="panel-pie">
+              <a href="#evidencia" data-informe-completo>Ver decisiones y fuentes <span aria-hidden="true">→</span></a>
+            </div>
+          </section>
+
+          <section class="panel borradores" aria-labelledby="borradores-titulo">
+            <header class="panel-cabecera">
+              <h2 id="borradores-titulo">Consultas al proveedor</h2>
+              <p id="borradores-resumen"></p>
+            </header>
+            <div id="preguntas"></div>
+            <p id="sin-preguntas" class="mensaje-panel" hidden>Las ofertas evaluadas no necesitan aclaraciones del proveedor.</p>
+          </section>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="evidencia" data-vista aria-labelledby="titulo-evidencia" hidden>
+      <header class="encabezado">
+        <div>
+          <h1 id="titulo-evidencia" tabindex="-1">Informe y evidencia</h1>
+          <p id="evidencia-contexto">Revisa las fuentes que respaldan la comparación.</p>
+        </div>
+      </header>
+      <div id="informe-caso" hidden>
+        <section class="panel informe-resumen" aria-labelledby="informe-decision">
+          <div>
+            <h2 id="informe-decision"></h2>
+            <p id="informe-motivo"></p>
+            <ul id="informe-diferencias"></ul>
+            <ul id="informe-compras"></ul>
+          </div>
+          <dl>
+            <div><dt>Requisito de compra</dt><dd id="informe-requisito"></dd></div>
+            <div><dt>Ofertas comparables</dt><dd id="informe-comparables"></dd></div>
+          </dl>
+        </section>
+
+        <div class="filtro-evidencia">
+          <label for="filtrar-evidencia">Evidencia por oferta</label>
+          <select id="filtrar-evidencia"><option value="">Todas las ofertas</option></select>
+          <p id="evidencia-conteo" aria-live="polite"></p>
+          <button type="button" id="ir-borradores" class="texto-boton" hidden>Ir a borradores <span aria-hidden="true">↓</span></button>
+        </div>
+        <div class="documentos informe-documentos">
+          <section class="panel bitacora" aria-labelledby="bitacora-titulo">
+            <header class="panel-cabecera"><h2 id="bitacora-titulo">Registro de decisiones</h2></header>
+            <ul id="bitacora"></ul>
+          </section>
+          <section class="panel" aria-labelledby="fuentes-titulo">
+            <header class="panel-cabecera"><h2 id="fuentes-titulo">Fuentes citadas</h2></header>
+            <ul id="informe-fuentes" class="lista-fuentes"></ul>
+          </section>
+        </div>
+        <section class="panel informe-borradores" aria-labelledby="informe-borradores-titulo">
+          <header class="panel-cabecera"><h2 id="informe-borradores-titulo" tabindex="-1">Borradores de consulta</h2></header>
+          <div id="informe-borradores"></div>
+        </section>
+
+        <details id="evidencia-ia" class="panel evidencia-tecnica" hidden>
+          <summary>Consultar la extracción de Gemma</summary>
+          <p class="aviso-evidencia" id="evidencia-observacion"></p>
+          <div class="documentos">
+            <section class="panel" aria-labelledby="original-titulo">
+              <header class="panel-cabecera"><h2 id="original-titulo">Cotizaciones originales</h2></header>
+              <pre id="texto-captura"></pre>
+            </section>
+            <section class="panel" aria-labelledby="respuestas-titulo">
+              <header class="panel-cabecera"><h2 id="respuestas-titulo">Respuestas de Gemma</h2></header>
+              <details>
+                <summary>Ver JSON de extracción</summary>
+                <pre id="json-extraccion"></pre>
+              </details>
+              <details id="detalle-redaccion">
+                <summary>Ver JSON de redacción</summary>
+                <pre id="json-redaccion"></pre>
+              </details>
+            </section>
+          </div>
+        </details>
+      </div>
+    </section>
+
+  </main>
+  <script type="module">__SCRIPT__</script>
+</body>
+</html>
