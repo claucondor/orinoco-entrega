@@ -11,8 +11,11 @@ function iniciarPagina(motor, ejemplos, captura) {
   let datosPersonalizados = "";
   let datosSolicitud = "";
   let corridaEnVivo = null;
+  let corridaBaseActiva = null;
+  let corridaBaseSimulada = null;
   let datosSimulados = "";
   let ultimaAclaracion = "";
+  let recomendacionAntesAclaracion = null;
   let aclaracionEnCurso = null;
   porId("descarga-fuente").hidden = location.protocol !== "https:";
 
@@ -37,7 +40,12 @@ function iniciarPagina(motor, ejemplos, captura) {
     detalle.scrollIntoView({ block: "nearest" });
   }
 
-  function mostrarDetalleEvidencia() {
+  function enfocarEnPantalla(elemento, bloque = "nearest") {
+    elemento.focus({ preventScroll: true });
+    elemento.scrollIntoView({ block: bloque });
+  }
+
+  function mostrarDetalleEvidencia(destacada) {
     if (!evidenciaActiva) return;
     const { decisiones, consultas } = evidenciaActiva;
     const oferta = filtroEvidencia.value;
@@ -75,6 +83,10 @@ function iniciarPagina(motor, ejemplos, captura) {
       }
       item.append(nodo("strong", `${decision.oferta ?? "Caso"} · ${decision.regla} · ${decision.estado}`),
         nodo("p", decision.motivo), enlaces);
+      if (decision === destacada) {
+        item.dataset.destacada = "true";
+        item.tabIndex = -1;
+      }
       return item;
     }));
     porId("informe-borradores").replaceChildren(...(borradores.length ? borradores.map((consulta) => {
@@ -82,6 +94,37 @@ function iniciarPagina(motor, ejemplos, captura) {
       borrador.append(nodo("h3", `Oferta ${consulta.oferta}`), nodo("pre", textoConsulta(consulta)));
       return borrador;
     }) : [nodo("p", "No hay borradores para esta selección.", "mensaje-panel")]));
+  }
+
+  function mostrarHallazgos(resultado) {
+    const clases = [
+      { regla: "potencia", estado: "pendiente", titulo: "Potencia por confirmar" },
+      { estado: "no cumple", titulo: "Requisito incumplido" },
+      { regla: "duplicado", estado: "excluida", titulo: "Copia excluida" },
+      { regla: "precio", estado: "convertido", titulo: "Precio convertido a USD" },
+      { estado: "revisión humana", titulo: "Condición por revisar" },
+      { estado: "pendiente", titulo: "Dato por confirmar" },
+    ];
+    const seleccionadas = new Set();
+    const accesos = [];
+    for (const { regla, estado, titulo } of clases) {
+      const decision = resultado.decisiones.find((item) => item.oferta && !seleccionadas.has(item) &&
+        item.estado === estado && (!regla || item.regla === regla));
+      if (!decision) continue;
+      seleccionadas.add(decision);
+      const boton = nodo("button", `${decision.oferta} · ${titulo}`, "hallazgo");
+      boton.type = "button";
+      boton.dataset.estado = estado;
+      boton.addEventListener("click", () => {
+        filtroEvidencia.value = decision.oferta;
+        mostrarDetalleEvidencia(decision);
+        enfocarEnPantalla(porId("bitacora").querySelector("[data-destacada]"), "center");
+      });
+      accesos.push(boton);
+      if (accesos.length === 3) break;
+    }
+    porId("hallazgos-lista").hidden = accesos.length === 0;
+    porId("hallazgos-lista").replaceChildren(...accesos);
   }
 
   function mostrarInforme(resultado, condiciones, diferencias) {
@@ -95,20 +138,22 @@ function iniciarPagina(motor, ejemplos, captura) {
     filtroEvidencia.length = 1;
     for (const { id } of resultado.ofertas) filtroEvidencia.add(new Option(`Oferta ${id}`, id));
     filtroEvidencia.value = "";
+    mostrarHallazgos(resultado);
     mostrarDetalleEvidencia();
     porId("informe-caso").hidden = false;
   }
-  filtroEvidencia.addEventListener("change", mostrarDetalleEvidencia);
+  filtroEvidencia.addEventListener("change", () => mostrarDetalleEvidencia());
   for (const enlace of document.querySelectorAll("[data-informe-completo]")) {
     enlace.addEventListener("click", () => {
       filtroEvidencia.value = "";
       mostrarDetalleEvidencia();
     });
   }
-  porId("ir-borradores").addEventListener("click", () => {
-    const titulo = porId("informe-borradores-titulo");
-    titulo.focus({ preventScroll: true });
-    titulo.scrollIntoView({ block: "start" });
+  porId("ir-borradores").addEventListener("click", () => enfocarEnPantalla(porId("informe-borradores-titulo"), "start"));
+  porId("ir-gemma").addEventListener("click", () => {
+    const detalle = porId("evidencia-ia");
+    detalle.open = true;
+    enfocarEnPantalla(detalle.querySelector("summary"), "start");
   });
 
   function mostrar(resultado) {
@@ -127,9 +172,23 @@ function iniciarPagina(motor, ejemplos, captura) {
     const aviso = porId("aviso-aclaracion");
     aviso.hidden = selector.value !== "simulacion";
     const pendiente = resultado.consultas.some(({ oferta }) => oferta === ultimaAclaracion);
-    aviso.textContent = aviso.hidden ? "" : pendiente
+    const registro = pendiente
       ? `Se registró la respuesta de ${ultimaAclaracion}. Quedan preguntas pendientes para esa oferta.`
       : `Se registró la respuesta de ${ultimaAclaracion}. Su consulta quedó resuelta.`;
+    const recomendada = resultado.recomendacion.oferta;
+    aviso.replaceChildren();
+    if (!aviso.hidden) {
+      if (recomendacionAntesAclaracion !== recomendada) {
+        let cambio = "La comparación quedó sin recomendación automática.";
+        if (recomendada) {
+          cambio = recomendacionAntesAclaracion
+            ? `La recomendación pasó de la oferta ${recomendacionAntesAclaracion} a la oferta ${recomendada}.`
+            : `Ahora se recomienda la oferta ${recomendada}.`;
+        }
+        aviso.append(nodo("strong", cambio));
+      }
+      aviso.append(nodo("span", registro));
+    }
     porId("minimo").textContent = textoPotencia(resultado.solicitud.potencia);
     const condiciones = [];
     if (resultado.solicitud.plazoMaxDias !== null) condiciones.push(`Entrega ≤ ${resultado.solicitud.plazoMaxDias} días`);
@@ -155,8 +214,13 @@ function iniciarPagina(motor, ejemplos, captura) {
     const prioritaria = resultado.ofertas.find((oferta) => oferta.estadoPotencia === "pendiente" && conConsulta.has(oferta.id));
     const consultaDestacada = porId("consulta-destacada");
     consultaDestacada.hidden = !prioritaria;
-    consultaDestacada.textContent = prioritaria ? `Revisar borrador de ${prioritaria.id} →` : "";
-    consultaDestacada.onclick = prioritaria ? () => abrirBorrador(prioritaria.id) : null;
+    if (prioritaria && admiteAclaraciones) {
+      consultaDestacada.textContent = `Probar aclaración de ${prioritaria.id} →`;
+      consultaDestacada.onclick = () => abrirAclaracion(prioritaria, resultado.consultas.find(({ oferta }) => oferta === prioritaria.id));
+    } else if (prioritaria) {
+      consultaDestacada.textContent = `Revisar borrador de ${prioritaria.id} →`;
+      consultaDestacada.onclick = () => abrirBorrador(prioritaria.id);
+    }
     const diferencias = resultado.recomendacion.diferencias.map((diferencia) => {
       const precio = diferencia.ahorroUSD === "0.00" ? "mismo precio" : `${importe(diferencia.ahorroUSD, "USD")} menos`;
       const plazo = diferencia.diasMenos === 0 ? "mismo plazo" : `${diferencia.diasMenos} días antes`;
@@ -245,6 +309,7 @@ function iniciarPagina(motor, ejemplos, captura) {
   function informarError(error) {
     entradaActiva = null;
     evidenciaActiva = null;
+    corridaBaseActiva = null;
     porId("evidencia-ia").hidden = true;
     porId("informe-caso").hidden = true;
     porId("evidencia-contexto").textContent = "Corrige la entrada para generar el informe del caso.";
@@ -255,9 +320,13 @@ function iniciarPagina(motor, ejemplos, captura) {
 
   function mostrarCaso(datos, resultado, texto) {
     entradaActiva = datos;
-    porId("evidencia-ia").hidden = true;
+    corridaBaseActiva = selector.value === "simulacion" ? corridaBaseSimulada : null;
     editor.value = texto;
+    if (corridaBaseActiva) {
+      resultado.decisiones.push(...corridaBaseActiva.resultado.decisiones.filter(({ regla }) => regla === "condición comercial"));
+    }
     mostrar(resultado);
+    mostrarDetalleGemma(corridaBaseActiva, true);
     porId("evidencia-contexto").textContent = selector.value === "simulacion"
       ? `Caso actualizado con la aclaración ficticia de ${ultimaAclaracion}. Las citas indican qué datos se simularon.`
       : `${selector.selectedOptions[0].textContent}. Las reglas se aplicaron a los datos estructurados de este caso.`;
@@ -315,6 +384,7 @@ function iniciarPagina(motor, ejemplos, captura) {
     }
   });
   function mostrarCaptura(corrida = captura) {
+    corridaBaseActiva = corrida;
     entradaActiva = corrida.entrada;
     editor.value = JSON.stringify(entradaActiva, null, 2);
     const resultado = evaluar(entradaActiva);
@@ -328,11 +398,20 @@ function iniciarPagina(motor, ejemplos, captura) {
       resultado.modoRedaccion = corrida.resultado.modoRedaccion;
     }
     mostrar(resultado);
-    porId("evidencia-ia").open = false;
-    porId("evidencia-ia").hidden = false;
     porId("evidencia-contexto").textContent = corrida === captura
       ? "Corrida guardada de Gemma 4 E2B en RunPod con el caso original de Orinoco."
       : "Análisis en vivo de Gemma en RunPod con las cotizaciones ingresadas.";
+    mostrarDetalleGemma(corrida);
+  }
+
+  function mostrarDetalleGemma(corrida, previa = false) {
+    const detalle = porId("evidencia-ia");
+    detalle.open = false;
+    detalle.hidden = !corrida;
+    porId("ir-gemma").hidden = !corrida;
+    if (!corrida) return;
+    porId("titulo-detalle-gemma").textContent = previa ? "Consultar la extracción original de Gemma" : "Consultar la extracción de Gemma";
+    porId("contexto-detalle-gemma").hidden = !previa;
     porId("texto-captura").textContent = corrida.texto;
     porId("json-extraccion").textContent = JSON.stringify(corrida.extraccion, null, 2);
     porId("json-redaccion").textContent = JSON.stringify(corrida.redaccion, null, 2);
@@ -486,34 +565,40 @@ function iniciarPagina(motor, ejemplos, captura) {
 
   function abrirAclaracion(oferta, consulta) {
     const requierePotencia = oferta.estadoPotencia === "pendiente";
-    aclaracionEnCurso = { caso: entradaActiva, oferta, requierePotencia };
+    const requisito = entradaActiva.solicitud.potencia;
+    const garantiaEjemplo = oferta.garantiaMeses ?? entradaActiva.solicitud.garantiaMinMeses ?? 12;
+    aclaracionEnCurso = {
+      caso: entradaActiva, oferta, requierePotencia, garantiaEjemplo, corridaBase: corridaBaseActiva,
+      recomendacionPrevia: evidenciaActiva.recomendacion.oferta,
+    };
     porId("titulo-aclaracion").textContent = `Registrar aclaración de ${oferta.id}`;
     porId("aclaracion-preguntas").replaceChildren(...consulta.preguntas.map((pregunta) => nodo("li", pregunta)));
     porId("aclaracion-ejemplo").textContent = requierePotencia
-      ? "La respuesta de ejemplo confirma 1.200 kW COP y 12 meses de garantía."
-      : "La respuesta de ejemplo confirma 12 meses de garantía.";
+      ? `La respuesta de ejemplo confirma ${formatos.format(requisito.valor)} ${requisito.unidad} ${requisito.regimen} y ${garantiaEjemplo} meses de garantía.`
+      : `La respuesta de ejemplo confirma ${garantiaEjemplo} meses de garantía.`;
     camposPotencia.hidden = !requierePotencia;
     potenciaSimulada.value = "";
-    unidadSimulada.value = "kW";
-    regimenSimulado.value = "COP";
+    unidadSimulada.value = requisito.unidad;
+    regimenSimulado.value = requisito.regimen;
     garantiaSimulada.value = oferta.garantiaMeses ?? "";
     porId("sim-error").hidden = true;
     location.hash = "simular";
   }
 
   porId("usar-ejemplo").addEventListener("click", () => {
+    const { potencia } = aclaracionEnCurso.caso.solicitud;
     if (aclaracionEnCurso.requierePotencia) {
-      potenciaSimulada.value = 1200;
-      unidadSimulada.value = "kW";
-      regimenSimulado.value = "COP";
+      potenciaSimulada.value = potencia.valor;
+      unidadSimulada.value = potencia.unidad;
+      regimenSimulado.value = potencia.regimen;
     }
-    garantiaSimulada.value = 12;
+    garantiaSimulada.value = aclaracionEnCurso.garantiaEjemplo;
     porId("sim-error").hidden = true;
   });
 
   porId("formulario-aclaracion").addEventListener("submit", (evento) => {
     evento.preventDefault();
-    const { caso, oferta, requierePotencia } = aclaracionEnCurso;
+    const { caso, oferta, requierePotencia, recomendacionPrevia, corridaBase } = aclaracionEnCurso;
     const error = porId("sim-error");
     const potencia = requierePotencia && potenciaSimulada.value
       ? { valor: potenciaSimulada.valueAsNumber, unidad: unidadSimulada.value, regimen: regimenSimulado.value }
@@ -536,6 +621,8 @@ function iniciarPagina(motor, ejemplos, captura) {
       return;
     }
     ultimaAclaracion = oferta.id;
+    recomendacionAntesAclaracion = recomendacionPrevia;
+    corridaBaseSimulada = corridaBase;
     datosSimulados = JSON.stringify(nueva, null, 2);
     selector.querySelector('option[value="simulacion"]').hidden = false;
     selector.value = "simulacion";

@@ -51,8 +51,8 @@
               <div>
                 <label for="compra-ejemplo">Ejemplo</label>
                 <select id="compra-ejemplo">
-                  <option value="orinoco">Caso del correo de Orinoco</option>
-                  <option value="variantes">Plazo máximo y garantía mínima</option>
+                  <option value="orinoco">Caso de Orinoco</option>
+                  <option value="variantes">Plazo y garantía</option>
                   <option value="propio">Caso propio</option>
                 </select>
               </div>
@@ -126,7 +126,7 @@
         </div>
       </header>
       <details class="entrada" id="entrada-avanzada">
-        <summary>Probar otros datos</summary>
+        <summary>Opciones avanzadas de JSON</summary>
         <div class="entrada-acciones">
           <div class="configuracion">
             <label for="seleccionar-caso">Caso</label>
@@ -169,7 +169,7 @@
           </div>
         </section>
 
-        <p id="aviso-aclaracion" class="aviso-aclaracion" role="status" hidden></p>
+        <div id="aviso-aclaracion" class="aviso-aclaracion" role="status" hidden></div>
         <p id="aviso-condiciones" class="aviso-evidencia" hidden>Hay condiciones comerciales que requieren revisión. <a href="#evidencia" data-informe-completo>Ver sus fuentes</a>.</p>
         <div id="pendientes-comprador" class="aviso-evidencia" hidden>
           <strong>Pendientes de compras</strong>
@@ -230,11 +230,15 @@
           <label for="filtrar-evidencia">Evidencia por oferta</label>
           <select id="filtrar-evidencia"><option value="">Todas las ofertas</option></select>
           <p id="evidencia-conteo" aria-live="polite"></p>
-          <button type="button" id="ir-borradores" class="texto-boton" hidden>Ir a borradores <span aria-hidden="true">↓</span></button>
+          <div class="acciones-evidencia">
+            <button type="button" id="ir-gemma" class="texto-boton" hidden>Detalle de Gemma <span aria-hidden="true">↓</span></button>
+            <button type="button" id="ir-borradores" class="texto-boton" hidden>Ir a borradores <span aria-hidden="true">↓</span></button>
+          </div>
         </div>
         <div class="documentos informe-documentos">
           <section class="panel bitacora" aria-labelledby="bitacora-titulo">
             <header class="panel-cabecera"><h2 id="bitacora-titulo">Registro de decisiones</h2></header>
+            <nav id="hallazgos-lista" class="hallazgos-lista" aria-label="Hallazgos del caso" hidden></nav>
             <ul id="bitacora"></ul>
           </section>
           <section class="panel" aria-labelledby="fuentes-titulo">
@@ -248,7 +252,8 @@
         </section>
 
         <details id="evidencia-ia" class="panel evidencia-tecnica" hidden>
-          <summary>Consultar la extracción de Gemma</summary>
+          <summary id="titulo-detalle-gemma">Consultar la extracción de Gemma</summary>
+          <p id="contexto-detalle-gemma" class="mensaje-panel" hidden>La extracción corresponde a las cotizaciones previas a la aclaración. El informe refleja los datos vigentes del caso.</p>
           <p class="aviso-evidencia" id="evidencia-observacion"></p>
           <div class="documentos">
             <section class="panel" aria-labelledby="original-titulo">

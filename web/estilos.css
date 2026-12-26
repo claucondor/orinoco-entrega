@@ -151,11 +151,22 @@ pre {
 .filtro-evidencia label { font-weight: 650; font-size: 13px; }
 .filtro-evidencia select { min-width: 145px; }
 #evidencia-conteo { color: var(--secundario); font-size: 13px; }
-#ir-borradores { margin-left: auto; }
+.acciones-evidencia { display: flex; flex-wrap: wrap; margin-left: auto; }
+.hallazgos-lista { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 15px 11px; }
+.hallazgo {
+  padding: 5px 8px; border-color: #c3d8d3; background: #f2f8f6; color: var(--acento);
+  font-size: 12px; text-align: left;
+}
+.hallazgo[data-estado="pendiente"], .hallazgo[data-estado="revisión humana"] {
+  background: #fff4da; border-color: #e5d6b2; color: #634914;
+}
+.hallazgo[data-estado="no cumple"] { background: #f9ebe6; border-color: #e5cdc5; color: #793322; }
 .informe-documentos { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 #bitacora, .lista-fuentes { padding: 0; margin: 0; list-style: none; }
 #bitacora li, .lista-fuentes li, .informe-carta { padding: 9px 15px; border-top: 1px solid #e3eaeb; font-size: 13px; }
 #bitacora p { margin: 3px 0; color: var(--secundario); }
+#bitacora li[data-destacada] { background: #edf6f3; box-shadow: inset 3px 0 var(--acento); }
+#bitacora li:focus-visible { outline: 2px solid #267968; outline-offset: -2px; }
 .referencias-decision { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .referencias-decision button { overflow-wrap: anywhere; }
 .lista-fuentes li:focus { outline: 2px solid #267968; outline-offset: -2px; background: #eef7f4; }
@@ -205,6 +216,7 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
 #formulario-aclaracion .aviso-error { margin-bottom: 12px; color: #752914; }
 .registrar-aclaracion { margin-top: 7px; color: var(--acento); }
 .aviso-aclaracion { margin-bottom: 13px; padding: 9px 12px; border-radius: 7px; background: #e0efe8; color: #244d42; font-size: 13px; }
+.aviso-aclaracion strong { display: block; margin-bottom: 3px; }
 @media (max-width: 1000px) {
   .contenedor { width: min(1184px, calc(100% - 36px)); }
   .mesa { grid-template-columns: 1fr; }
@@ -231,6 +243,7 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
   .informe-resumen, .documentos { grid-template-columns: 1fr; }
   .informe-resumen dl { padding: 8px 0 0; border-top: 1px solid var(--borde); border-left: 0; }
   .filtro-evidencia select { width: auto; }
+  .acciones-evidencia { margin-left: 0; }
   .entrada-compra, .aclaracion-layout { grid-template-columns: 1fr; gap: 9px; }
   .campos-compra { grid-template-columns: 1fr 1fr; }
   .carga-compra select { padding-inline: 7px; }

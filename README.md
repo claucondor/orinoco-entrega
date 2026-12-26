@@ -10,9 +10,9 @@ En la [demo publicada](https://orinoco-cotizaciones.vercel.app/), elige un ejemp
 
 **Procesar cotizaciones** reutiliza la captura de Gemma cuando coinciden el texto y los requisitos originales. Para texto nuevo, consulta a Gemma en RunPod si el servidor tiene las credenciales configuradas. El formato **JSON con reglas** permite probar otras ofertas sin credenciales. También funciona al abrir [demo.html](demo.html) localmente.
 
-En **Consultas al proveedor**, abre el borrador de B y pulsa **Registrar aclaración**. Carga la respuesta de ejemplo de **1.200 kW COP y 12 meses de garantía** y vuelve a evaluar. B pasa a ser la recomendada. Prueba también una potencia de **1.199 kW COP** para ver cómo queda fuera. Las fuentes del informe identifican las respuestas ficticias.
+En **Resultados**, pulsa **Probar aclaración de B**. Carga la respuesta de ejemplo de **1.200 kW COP y 12 meses de garantía** y vuelve a evaluar. La demo muestra el cambio de A a B y las fuentes de la respuesta ficticia. Prueba también una potencia de **1.199 kW COP** para ver cómo queda fuera.
 
-Abre **Ver informe y evidencia** para leer la recomendación, las decisiones con sus citas y los borradores del caso activo. Desde una oferta en la tabla se abre la evidencia filtrada por ese proveedor. Cuando intervino Gemma, su extracción está disponible en el detalle técnico. Las instrucciones de consola permiten generar los archivos del caso.
+Abre **Ver informe y evidencia** para leer la recomendación, las decisiones con sus citas y los borradores del caso activo. Desde una oferta en la tabla se abre la evidencia filtrada por ese proveedor. Los accesos del registro llevan a decisiones como una potencia pendiente, un precio convertido o una copia excluida. Cuando intervino Gemma, el detalle identifica si su extracción corresponde a las cotizaciones previas a una aclaración. Las instrucciones de consola permiten generar los archivos del caso.
 
 En el caso de Orinoco, **A** queda recomendada provisionalmente. **C** alcanza la potencia pedida y se normaliza a **USD 187.000**, con la garantía pendiente. **B** queda pendiente porque declara **1.500 kVA PRP**. La fuente identifica **A2** como copia de A. Los borradores piden la potencia en **kW COP** y la garantía de B, y la garantía de C.
 
