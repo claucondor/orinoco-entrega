@@ -15,9 +15,9 @@
         <span><strong>Orinoco</strong><small>Ejercicio de compras</small></span>
       </a>
       <nav class="navegacion" aria-label="Secciones de la demo">
-        <a href="#solicitud" data-nav="solicitud" aria-current="page">Solicitud</a>
-        <a href="#comparacion" data-nav="comparacion">Resultados</a>
-        <a href="#evidencia" data-nav="evidencia" data-informe-completo>Evidencia</a>
+        <a href="#solicitud">Solicitud</a>
+        <a href="#comparacion">Resultados</a>
+        <a href="#evidencia" data-informe-completo>Evidencia</a>
       </nav>
       <a class="codigo" id="descarga-fuente" href="./orinoco-cotizaciones.zip" hidden>
         Código e instrucciones <span aria-hidden="true">↗</span>
@@ -26,7 +26,7 @@
   </header>
 
   <main class="contenedor">
-    <section id="solicitud" data-vista aria-labelledby="titulo-solicitud">
+    <section id="solicitud" aria-labelledby="titulo-solicitud" tabindex="-1">
       <header class="encabezado portada">
         <div>
           <h1 id="titulo-solicitud" tabindex="-1">Evaluar cotizaciones de un generador</h1>
@@ -88,54 +88,22 @@
       </form>
     </section>
 
-    <section id="simular" data-vista aria-labelledby="titulo-aclaracion" hidden>
+    <section id="comparacion" class="seccion-caso" aria-labelledby="titulo-comparacion" tabindex="-1">
       <header class="encabezado">
         <div>
-          <a class="volver" href="#comparacion">← Volver al resultado</a>
-          <h1 id="titulo-aclaracion" tabindex="-1"></h1>
-          <p>Registra los datos que confirmó el proveedor. La respuesta es ficticia para esta prueba.</p>
-        </div>
-      </header>
-      <div class="aclaracion-layout">
-        <section class="panel falta-aclarar" aria-labelledby="titulo-preguntas">
-          <h2 id="titulo-preguntas">Preguntas pendientes</h2>
-          <ol id="aclaracion-preguntas"></ol>
-        </section>
-        <form id="formulario-aclaracion" class="panel datos-compra">
-          <h2>Respuesta del proveedor</h2>
-          <p id="aclaracion-ejemplo"></p>
-          <button type="button" id="usar-ejemplo">Usar respuesta de ejemplo</button>
-          <fieldset id="aclaracion-potencia">
-            <legend>Potencia confirmada</legend>
-            <div class="campos-potencia">
-              <label>Valor <input type="number" id="sim-potencia" min="0.01" step="0.01"></label>
-              <label>Unidad <select id="sim-unidad"><option>kVA</option><option>kW</option></select></label>
-              <label>Régimen <select id="sim-regimen"><option>PRP</option><option>COP</option><option>LTP</option><option>ESP</option></select></label>
-            </div>
-          </fieldset>
-          <label id="aclaracion-garantia" for="sim-garantia">Garantía en meses <input type="number" id="sim-garantia" min="0" step="1" placeholder="Sin confirmar"></label>
-          <p id="sim-error" class="aviso-error" role="alert" hidden></p>
-          <button type="submit" class="primario">Aplicar y volver a evaluar</button>
-        </form>
-      </div>
-    </section>
-
-    <section id="comparacion" data-vista aria-labelledby="titulo-comparacion" hidden>
-      <header class="encabezado">
-        <div>
-          <h1 id="titulo-comparacion" tabindex="-1">Comparación de cotizaciones</h1>
+          <h2 id="titulo-comparacion" tabindex="-1">Comparación de cotizaciones</h2>
           <p id="contexto-comparacion">Revisa la decisión y las consultas que quedaron pendientes.</p>
         </div>
       </header>
-      <p id="error" class="aviso-error" role="alert" hidden></p>
+      <p id="aviso-edicion" class="aviso-evidencia" role="status" hidden>Hay cambios en la solicitud. Procesa las cotizaciones para actualizar esta comparación.</p>
       <div id="resultado" hidden>
         <section class="resumen" aria-labelledby="resumen">
           <div>
             <p class="contexto-resumen">Decisión provisional</p>
-            <h2 id="resumen"></h2>
+            <h3 id="resumen"></h3>
             <div id="diferencias"></div>
             <p id="motivo"></p>
-            <a class="enlace-informe" href="#evidencia" data-informe-completo>Ver informe y evidencia <span aria-hidden="true">→</span></a>
+            <a class="enlace-informe" href="#evidencia" data-informe-completo>Ir a las fuentes <span aria-hidden="true">→</span></a>
           </div>
           <dl class="resumen-datos" id="resumen-metricas" aria-label="Datos de la oferta recomendada" hidden>
             <div><dt>Precio total</dt><dd id="resumen-precio"></dd></div>
@@ -147,10 +115,41 @@
         <div id="aviso-aclaracion" class="aviso-aclaracion" role="status" hidden></div>
         <section class="panel siguiente-paso" id="siguiente-paso" aria-labelledby="titulo-paso" hidden>
           <div>
-            <h2 id="titulo-paso"></h2>
+            <h3 id="titulo-paso"></h3>
             <p id="motivo-paso"></p>
           </div>
           <button type="button" class="primario" id="consulta-destacada"></button>
+        </section>
+        <section id="simular" class="aclaracion-en-linea" aria-labelledby="titulo-aclaracion" hidden>
+          <header class="cabecera-aclaracion">
+            <div>
+              <h3 id="titulo-aclaracion" tabindex="-1"></h3>
+              <p>Registra los datos que confirmó el proveedor. La respuesta es ficticia para esta prueba.</p>
+            </div>
+            <button type="button" id="cancelar-aclaracion" class="texto-boton">Cancelar</button>
+          </header>
+          <div class="aclaracion-layout">
+            <section class="panel falta-aclarar" aria-labelledby="titulo-preguntas">
+              <h4 id="titulo-preguntas">Preguntas pendientes</h4>
+              <ol id="aclaracion-preguntas"></ol>
+            </section>
+            <form id="formulario-aclaracion" class="panel datos-compra">
+              <h4>Respuesta del proveedor</h4>
+              <p id="aclaracion-ejemplo"></p>
+              <button type="button" id="usar-ejemplo">Usar respuesta de ejemplo</button>
+              <fieldset id="aclaracion-potencia">
+                <legend>Potencia confirmada</legend>
+                <div class="campos-potencia">
+                  <label>Valor <input type="number" id="sim-potencia" min="0.01" step="0.01"></label>
+                  <label>Unidad <select id="sim-unidad"><option>kVA</option><option>kW</option></select></label>
+                  <label>Régimen <select id="sim-regimen"><option>PRP</option><option>COP</option><option>LTP</option><option>ESP</option></select></label>
+                </div>
+              </fieldset>
+              <label id="aclaracion-garantia" for="sim-garantia">Garantía en meses <input type="number" id="sim-garantia" min="0" step="1" placeholder="Sin confirmar"></label>
+              <p id="sim-error" class="aviso-error" role="alert" hidden></p>
+              <button type="submit" class="primario">Aplicar y volver a evaluar</button>
+            </form>
+          </div>
         </section>
         <div id="revision-compras" class="aviso-evidencia" hidden>
           <strong>Pendientes de compras</strong>
@@ -160,7 +159,7 @@
         <div class="mesa">
           <section class="panel comparables" aria-labelledby="tabla-titulo">
             <header class="panel-cabecera">
-              <h2 id="tabla-titulo">Ofertas evaluadas</h2>
+              <h3 id="tabla-titulo">Ofertas evaluadas</h3>
               <p id="tabla-resumen"></p>
               <p class="requisitos-resumen">Potencia mínima <strong id="minimo"></strong><span id="condiciones"></span></p>
             </header>
@@ -174,7 +173,7 @@
 
           <section class="panel borradores" aria-labelledby="borradores-titulo">
             <header class="panel-cabecera">
-              <h2 id="borradores-titulo">Consultas al proveedor</h2>
+              <h3 id="borradores-titulo">Consultas al proveedor</h3>
               <p id="borradores-resumen"></p>
             </header>
             <div id="preguntas"></div>
@@ -183,6 +182,64 @@
         </div>
 
       </div>
+    </section>
+
+    <section id="evidencia" class="seccion-caso" aria-labelledby="titulo-evidencia" tabindex="-1">
+      <header class="encabezado">
+        <div>
+          <h2 id="titulo-evidencia" tabindex="-1">Informe y evidencia</h2>
+          <p id="evidencia-contexto">Consulta los hallazgos y sus fuentes.</p>
+        </div>
+      </header>
+      <div id="informe-caso" hidden>
+        <div class="filtro-evidencia">
+          <label for="filtrar-evidencia">Ver evidencia de</label>
+          <select id="filtrar-evidencia"><option value="">Resumen del caso</option></select>
+        </div>
+        <div class="documentos informe-documentos">
+          <section id="informe-hallazgos" class="panel" aria-labelledby="hallazgos-titulo">
+            <header class="panel-cabecera"><h3 id="hallazgos-titulo">Hallazgos de la comparación</h3></header>
+            <ul id="hallazgos-lista"></ul>
+          </section>
+          <section class="panel bitacora" id="informe-oferta" aria-labelledby="bitacora-titulo" hidden>
+            <header class="panel-cabecera">
+              <h3 id="bitacora-titulo" tabindex="-1"></h3>
+              <p id="estado-evidencia"></p>
+            </header>
+            <ul id="bitacora"></ul>
+          </section>
+          <section class="panel" aria-labelledby="fuentes-titulo">
+            <header class="panel-cabecera"><h3 id="fuentes-titulo">Fuentes citadas</h3></header>
+            <ul id="informe-fuentes" class="lista-fuentes"></ul>
+          </section>
+        </div>
+        <details id="evidencia-ia" class="panel evidencia-tecnica" hidden>
+          <summary id="titulo-detalle-gemma">Cómo intervino Gemma</summary>
+          <p id="origen-detalle-gemma" class="mensaje-panel"></p>
+          <p id="contexto-detalle-gemma" class="mensaje-panel" hidden>La extracción corresponde a las cotizaciones previas a la aclaración. El informe refleja los datos vigentes del caso.</p>
+          <ul class="aviso-evidencia" id="evidencia-observacion"></ul>
+          <div class="documentos">
+            <section class="panel" aria-labelledby="original-titulo">
+              <header class="panel-cabecera"><h3 id="original-titulo">Cotizaciones originales</h3></header>
+              <pre id="texto-captura"></pre>
+            </section>
+            <section class="panel" aria-labelledby="respuestas-titulo">
+              <header class="panel-cabecera"><h3 id="respuestas-titulo">Respuestas de Gemma</h3></header>
+              <details>
+                <summary>Ver JSON de extracción</summary>
+                <pre id="json-extraccion"></pre>
+              </details>
+              <details id="detalle-redaccion">
+                <summary>Ver JSON de redacción</summary>
+                <pre id="json-redaccion"></pre>
+              </details>
+            </section>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <aside class="herramientas-caso" aria-label="Herramientas del caso">
       <details class="entrada" id="entrada-avanzada">
         <summary>Inspeccionar o editar el JSON del caso</summary>
         <div class="entrada-acciones">
@@ -207,81 +264,8 @@
           <button class="primario" id="analizar" type="button">Evaluar este JSON</button>
         </div>
       </details>
-    </section>
-
-    <section id="evidencia" data-vista aria-labelledby="titulo-evidencia" hidden>
-      <header class="encabezado">
-        <div>
-          <h1 id="titulo-evidencia" tabindex="-1">Informe y evidencia</h1>
-          <p id="evidencia-contexto">Consulta los hallazgos y sus fuentes.</p>
-        </div>
-      </header>
-      <div id="informe-caso" hidden>
-        <div class="filtro-evidencia">
-          <label for="filtrar-evidencia">Ver evidencia de</label>
-          <select id="filtrar-evidencia"><option value="">Resumen del caso</option></select>
-        </div>
-        <section class="panel informe-resumen" id="informe-resumen" aria-labelledby="informe-decision">
-          <div>
-            <h2 id="informe-decision"></h2>
-            <p id="informe-motivo"></p>
-            <ul id="informe-diferencias"></ul>
-            <ul id="informe-compras"></ul>
-            <div id="informe-referencias"></div>
-          </div>
-          <dl>
-            <div><dt>Requisito de compra</dt><dd id="informe-requisito"></dd></div>
-            <div><dt>Ofertas comparables</dt><dd id="informe-comparables"></dd></div>
-          </dl>
-        </section>
-        <div class="documentos informe-documentos">
-          <section id="informe-hallazgos" class="panel" aria-labelledby="hallazgos-titulo">
-            <header class="panel-cabecera"><h2 id="hallazgos-titulo">Hallazgos de la comparación</h2></header>
-            <ul id="hallazgos-lista"></ul>
-          </section>
-          <section class="panel bitacora" id="informe-oferta" aria-labelledby="bitacora-titulo" hidden>
-            <header class="panel-cabecera">
-              <h2 id="bitacora-titulo" tabindex="-1"></h2>
-              <p id="estado-evidencia"></p>
-            </header>
-            <ul id="bitacora"></ul>
-          </section>
-          <section class="panel" aria-labelledby="fuentes-titulo">
-            <header class="panel-cabecera"><h2 id="fuentes-titulo">Fuentes citadas</h2></header>
-            <ul id="informe-fuentes" class="lista-fuentes"></ul>
-          </section>
-        </div>
-        <details class="panel informe-borradores" id="panel-borradores">
-          <summary id="informe-borradores-titulo">Borradores de consulta</summary>
-          <div id="informe-borradores"></div>
-        </details>
-
-        <details id="evidencia-ia" class="panel evidencia-tecnica" hidden>
-          <summary id="titulo-detalle-gemma">Cómo intervino Gemma</summary>
-          <p id="origen-detalle-gemma" class="mensaje-panel"></p>
-          <p id="contexto-detalle-gemma" class="mensaje-panel" hidden>La extracción corresponde a las cotizaciones previas a la aclaración. El informe refleja los datos vigentes del caso.</p>
-          <ul class="aviso-evidencia" id="evidencia-observacion"></ul>
-          <div class="documentos">
-            <section class="panel" aria-labelledby="original-titulo">
-              <header class="panel-cabecera"><h2 id="original-titulo">Cotizaciones originales</h2></header>
-              <pre id="texto-captura"></pre>
-            </section>
-            <section class="panel" aria-labelledby="respuestas-titulo">
-              <header class="panel-cabecera"><h2 id="respuestas-titulo">Respuestas de Gemma</h2></header>
-              <details>
-                <summary>Ver JSON de extracción</summary>
-                <pre id="json-extraccion"></pre>
-              </details>
-              <details id="detalle-redaccion">
-                <summary>Ver JSON de redacción</summary>
-                <pre id="json-redaccion"></pre>
-              </details>
-            </section>
-          </div>
-        </details>
-      </div>
-    </section>
-
+      <p id="error" class="aviso-error" role="alert" hidden></p>
+    </aside>
   </main>
   <script type="module">__SCRIPT__</script>
 </body>

@@ -1,6 +1,7 @@
 :root {
   color-scheme: light;
   font-family: system-ui, sans-serif;
+  scroll-padding-top: 84px;
   color: var(--tinta);
   background: var(--fondo);
   --fondo: #f1f5f3;
@@ -17,14 +18,15 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
-h1, h2, h3, p, dl { margin: 0; }
+h1, h2, h3, h4, p, dl { margin: 0; }
 a { color: var(--acento); font-weight: 650; text-underline-offset: 4px; }
-a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible, textarea:focus-visible, h1:focus-visible {
+a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible, textarea:focus-visible,
+h1:focus-visible, h2:focus-visible, h3:focus-visible {
   outline: 3px solid #267968;
   outline-offset: 4px;
 }
 .contenedor { width: min(1184px, calc(100% - 64px)); margin-inline: auto; }
-.barra { background: var(--panel); border-bottom: 1px solid var(--borde); }
+.barra { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--borde); }
 .barra-contenido { min-height: 68px; display: flex; align-items: center; gap: clamp(16px, 3vw, 40px); }
 .marca { display: inline-flex; gap: 9px; align-items: center; color: var(--tinta); text-decoration: none; }
 .marca-icono {
@@ -39,7 +41,6 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
   color: var(--secundario); text-decoration: none; font-size: 13px; white-space: nowrap;
 }
 .navegacion a:hover { background: #f1f6f3; }
-.navegacion a[aria-current="page"] { background: #e6f1eb; color: var(--acento); }
 .codigo { margin-left: auto; font-size: 13px; text-decoration: none; white-space: nowrap; }
 .codigo span { margin-left: 3px; }
 main { padding: clamp(23px, 3.6vw, 48px) 0 36px; }
@@ -48,7 +49,9 @@ main { padding: clamp(23px, 3.6vw, 48px) 0 36px; }
   align-items: end; justify-content: space-between; margin-bottom: 20px;
 }
 .encabezado h1 { font-size: clamp(29px, 3.3vw, 44px); letter-spacing: -.042em; line-height: 1.09; }
+.encabezado h2 { font-size: clamp(24px, 2.7vw, 34px); letter-spacing: -.035em; line-height: 1.12; }
 .encabezado p { margin-top: 8px; max-width: 65ch; color: var(--secundario); font-size: 14px; line-height: 1.55; }
+.seccion-caso { margin-top: clamp(28px, 4.5vw, 54px); padding-top: clamp(21px, 3vw, 32px); border-top: 1px solid var(--borde); }
 .configuracion { display: grid; gap: 4px; }
 .configuracion label, .editor label { color: var(--secundario); font-size: 12px; font-weight: 650; }
 select, button, .boton {
@@ -84,7 +87,7 @@ textarea {
   color: #f2f9f6; background: linear-gradient(115deg, var(--oscuro), #174938); border-radius: var(--radio-panel);
   box-shadow: 0 9px 21px #102f2826;
 }
-.resumen h2 { margin: 4px 0 8px; font-size: clamp(26px, 3.1vw, 39px); letter-spacing: -.042em; line-height: 1.12; }
+.resumen h3 { margin: 4px 0 8px; font-size: clamp(26px, 3.1vw, 39px); letter-spacing: -.042em; line-height: 1.12; }
 .contexto-resumen { color: #aed9c7; font-size: 13px; font-weight: 650; }
 #motivo, #diferencias p { margin-top: 4px; line-height: 1.5; }
 #diferencias { font-size: 14px; font-weight: 650; color: #bfeadf; }
@@ -106,12 +109,12 @@ textarea {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 11px 15px;
   margin-bottom: 15px; padding: 15px 17px; border-left: 4px solid #b98325; background: #fffcf4;
 }
-.siguiente-paso h2 { font-size: 16px; letter-spacing: -.02em; }
+.siguiente-paso h3 { font-size: 16px; letter-spacing: -.02em; }
 .siguiente-paso p { margin-top: 4px; color: var(--secundario); font-size: 13px; line-height: 1.45; }
 .requisitos-resumen strong { color: var(--tinta); }
 .mesa { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(285px, 1fr); align-items: start; gap: 15px; }
 .panel-cabecera { padding: 16px 17px 12px; }
-.panel-cabecera h2 { font-size: 18px; letter-spacing: -.025em; }
+.panel-cabecera h3 { font-size: 18px; letter-spacing: -.025em; }
 .panel-cabecera p, .mensaje-panel { margin-top: 3px; color: var(--secundario); font-size: 13px; line-height: 1.45; }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; font-variant-numeric: tabular-nums; }
 th, td { padding: 11px 10px; border-block: 1px solid #e3ebe7; vertical-align: top; }
@@ -145,27 +148,12 @@ pre {
 .documentos { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .documentos pre { border-top: 1px solid #e3eaeb; }
 .documentos details { border-top: 1px solid #e3eaeb; }
-.informe-resumen {
-  padding: clamp(14px, 2.4vw, 22px); margin-bottom: 12px; background: #f7faf9;
-  display: grid; gap: 14px 24px; grid-template-columns: minmax(0, 2.1fr) minmax(180px, 1fr);
-  font-size: 14px; line-height: 1.5;
-}
-.informe-resumen h2 { margin-bottom: 3px; font-size: clamp(20px, 3vw, 29px); letter-spacing: -.035em; }
-.informe-resumen p, .informe-resumen dt { color: var(--secundario); }
-.informe-resumen p:empty { display: none; }
-.informe-resumen ul { margin: 6px 0 0; padding-left: 19px; }
-.informe-resumen ul:empty { display: none; }
-#informe-diferencias { list-style: none; padding: 0; }
-.informe-resumen dl { align-self: start; padding-left: 16px; border-left: 1px solid var(--borde); }
-.informe-resumen dl div + div { margin-top: 7px; }
-.informe-resumen dt { font-size: 12px; }
-.informe-resumen dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
 .filtro-evidencia { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; margin-bottom: 12px; }
 .filtro-evidencia label { font-weight: 650; font-size: 13px; }
 .filtro-evidencia select { min-width: 190px; }
 .informe-documentos { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 #hallazgos-lista, #bitacora, .lista-fuentes { padding: 0; margin: 0; list-style: none; }
-#hallazgos-lista li, #bitacora li, .lista-fuentes li, .informe-carta {
+#hallazgos-lista li, #bitacora li, .lista-fuentes li {
   padding: 12px 17px; border-top: 1px solid var(--borde); font-size: 13px;
 }
 #hallazgos-lista li { display: grid; grid-template-columns: 98px minmax(0, 1fr); align-items: start; gap: 6px 12px; }
@@ -177,13 +165,10 @@ pre {
 #bitacora li:focus-visible, #bitacora-titulo:focus-visible { outline: 2px solid #267968; outline-offset: 2px; }
 .referencias-decision { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .referencias-decision button { overflow-wrap: anywhere; }
-#informe-referencias { margin-top: 8px; }
 .lista-fuentes li:focus { outline: 2px solid #267968; outline-offset: -2px; background: #eef7f4; }
 .lista-fuentes strong { overflow-wrap: anywhere; }
-.informe-borradores, .evidencia-tecnica { margin-top: 12px; }
-.informe-borradores > summary, .evidencia-tecnica > summary { padding: 13px 17px; }
-#informe-borradores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); }
-.informe-carta pre { max-height: none; padding: 5px 0; font: inherit; line-height: 1.6; }
+.evidencia-tecnica { margin-top: 12px; }
+.evidencia-tecnica > summary { padding: 13px 17px; }
 .evidencia-tecnica > :not(summary) { margin: 9px 12px 12px; }
 #evidencia-observacion { padding-left: 31px; }
 #evidencia-observacion li + li { margin-top: 4px; }
@@ -196,7 +181,7 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
 .aclaracion-layout { align-items: start; gap: 14px; }
 .entrada-compra > .fuentes-compra { min-width: 0; border-left: 1px solid var(--borde); }
 .datos-compra, .fuentes-compra, .falta-aclarar { min-width: 0; padding: clamp(14px, 2vw, 24px); }
-.datos-compra h2, .fuentes-compra h2, .falta-aclarar h2 { margin-bottom: 12px; font-size: 18px; letter-spacing: -.025em; }
+.datos-compra h2, .fuentes-compra h2, .aclaracion-layout h4 { margin-bottom: 12px; font-size: 18px; letter-spacing: -.025em; }
 .datos-compra label, .fuentes-compra label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
 .datos-compra input, .datos-compra select {
   display: block; width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid #bdcdc6; border-radius: 8px;
@@ -234,7 +219,10 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
 #compra-estado { margin: 8px var(--margen-expediente) 12px; }
 .procesar-compra button, #formulario-aclaracion button[type="submit"] { padding: 11px 15px; }
 #compra-error { margin: 10px var(--margen-expediente) 12px; }
-.volver { display: inline-block; margin-bottom: 9px; font-size: 13px; }
+.aclaracion-en-linea { margin-bottom: 15px; padding: clamp(12px, 2vw, 19px); border: 1px solid var(--borde); border-radius: var(--radio-panel); }
+.cabecera-aclaracion { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 14px; margin-bottom: 12px; }
+.cabecera-aclaracion h3 { font-size: 19px; }
+.cabecera-aclaracion p { margin-top: 5px; color: var(--secundario); font-size: 13px; }
 .falta-aclarar ol { margin: 0; padding-left: 18px; }
 .falta-aclarar li + li { margin-top: 6px; }
 #formulario-aclaracion fieldset { margin: 13px 0 0; padding: 0; border: 0; }
@@ -255,6 +243,7 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
   .resumen-datos { flex-basis: auto; width: min(100%, 460px); }
 }
 @media (max-width: 640px) {
+  :root { scroll-padding-top: 102px; }
   .contenedor { width: calc(100% - 28px); }
   .barra-contenido { flex-wrap: wrap; gap: 4px 12px; padding-top: 9px; }
   .marca-icono { flex-basis: 28px; height: 28px; }
@@ -274,8 +263,7 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
   tbody tr > :first-child, tbody tr > :last-child { padding-inline: 0; }
   .etiqueta-movil { display: block; margin-bottom: 1px; color: var(--secundario); font-size: 11px; font-weight: 650; }
   tbody td:last-child small { max-width: none; }
-  .informe-resumen, .documentos { grid-template-columns: 1fr; }
-  .informe-resumen dl { padding: 8px 0 0; border-top: 1px solid var(--borde); border-left: 0; }
+  .documentos { grid-template-columns: 1fr; }
   .filtro-evidencia select { width: auto; }
   .entrada-compra, .aclaracion-layout { grid-template-columns: 1fr; }
   .aclaracion-layout { gap: 9px; }

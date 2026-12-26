@@ -50,14 +50,23 @@ function iniciarPagina(motor, ejemplos, captura) {
     elemento.scrollIntoView({ block: bloque });
   }
 
+  function irASeccion(id, titulo) {
+    if (location.hash !== `#${id}`) history.pushState(null, "", `#${id}`);
+    enfocarEnPantalla(porId(titulo), "start");
+  }
+
+  function cerrarAclaracion() {
+    aclaracionEnCurso?.boton.setAttribute("aria-expanded", "false");
+    aclaracionEnCurso = null;
+    porId("simular").hidden = true;
+  }
+
   function mostrarDetalleEvidencia(destacada) {
     if (!evidenciaActiva) return;
-    const { decisiones, consultas, ofertas, recomendacion } = evidenciaActiva;
+    const { decisiones, ofertas, recomendacion } = evidenciaActiva;
     const oferta = ofertas.find(({ id }) => id === filtroEvidencia.value);
     const comparacion = decisiones.find(({ regla }) => regla === "comparación comercial");
     const visibles = oferta ? decisiones.filter((decision) => decision.oferta === oferta.id && decision !== comparacion) : [comparacion];
-    const borradores = oferta ? consultas.filter((consulta) => consulta.oferta === oferta.id) : consultas;
-    porId("informe-resumen").hidden = Boolean(oferta);
     porId("informe-hallazgos").hidden = Boolean(oferta) || porId("hallazgos-lista").childElementCount === 0;
     porId("informe-oferta").hidden = !oferta;
     porId("fuentes-titulo").textContent = oferta ? "Fuentes citadas" : "Fuentes de la comparación";
@@ -114,20 +123,7 @@ function iniciarPagina(motor, ejemplos, captura) {
         }
         return item;
       }));
-    } else {
-      porId("informe-referencias").replaceChildren(enlacesDe(comparacion.fuentes));
     }
-
-    const panelBorradores = porId("panel-borradores");
-    panelBorradores.hidden = borradores.length === 0;
-    panelBorradores.open = false;
-    porId("informe-borradores-titulo").textContent = borradores.length === 1
-      ? "Borrador de consulta al proveedor" : `Borradores de consulta al proveedor (${borradores.length})`;
-    porId("informe-borradores").replaceChildren(...borradores.map((consulta) => {
-      const borrador = nodo("article", null, "informe-carta");
-      borrador.append(nodo("h3", `Oferta ${consulta.oferta}`), nodo("pre", textoConsulta(consulta)));
-      return borrador;
-    }));
   }
 
   function mostrarHallazgos(resultado) {
@@ -166,14 +162,8 @@ function iniciarPagina(motor, ejemplos, captura) {
     porId("hallazgos-lista").replaceChildren(...filas);
   }
 
-  function mostrarInforme(resultado, condiciones, diferencias) {
+  function mostrarInforme(resultado) {
     evidenciaActiva = resultado;
-    porId("informe-decision").textContent = porId("resumen").textContent;
-    porId("informe-motivo").textContent = diferencias.length ? "" : resultado.recomendacion.motivo;
-    porId("informe-requisito").textContent = [potenciaVisible(resultado.solicitud.potencia), ...condiciones].join(" · ");
-    porId("informe-comparables").textContent = resultado.recomendacion.comparables.join(", ") || "Ninguna";
-    porId("informe-diferencias").replaceChildren(...diferencias.map((texto) => nodo("li", texto)));
-    porId("informe-compras").replaceChildren(...resultado.pendientesComprador.map((tarea) => nodo("li", tarea)));
     filtroEvidencia.length = 1;
     for (const { id } of resultado.ofertas) filtroEvidencia.add(new Option(`Oferta ${id}`, id));
     filtroEvidencia.value = "";
@@ -190,6 +180,7 @@ function iniciarPagina(motor, ejemplos, captura) {
   }
 
   function mostrar(resultado) {
+    cerrarAclaracion();
     const hayCondiciones = resultado.decisiones.some(({ regla }) => regla === "condición comercial");
     const hayTareas = resultado.pendientesComprador.length !== 0;
     porId("revision-compras").hidden = !hayCondiciones && !hayTareas;
@@ -260,7 +251,14 @@ function iniciarPagina(motor, ejemplos, captura) {
       consultaDestacada.textContent = admiteAclaraciones
         ? `Probar aclaración de ${prioritaria.id}` : `Revisar borrador de ${prioritaria.id}`;
       consultaDestacada.onclick = admiteAclaraciones
-        ? () => abrirAclaracion(prioritaria, pendientePotencia) : () => abrirBorrador(prioritaria.id);
+        ? () => abrirAclaracion(prioritaria, pendientePotencia, consultaDestacada) : () => abrirBorrador(prioritaria.id);
+      if (admiteAclaraciones) {
+        consultaDestacada.setAttribute("aria-controls", "simular");
+        consultaDestacada.setAttribute("aria-expanded", "false");
+      } else {
+        consultaDestacada.removeAttribute("aria-controls");
+        consultaDestacada.removeAttribute("aria-expanded");
+      }
     }
     const diferencias = resultado.recomendacion.diferencias.map((diferencia) => {
       const precio = diferencia.ahorroUSD === "0.00" ? "mismo precio" : `${importe(diferencia.ahorroUSD, "USD")} menos`;
@@ -278,9 +276,12 @@ function iniciarPagina(motor, ejemplos, captura) {
       const enlace = nodo("a", referencia(oferta.fuente), "enlace-fuente");
       enlace.href = "#evidencia";
       enlace.setAttribute("aria-label", `Ver evidencia de la oferta ${oferta.id}`);
-      enlace.addEventListener("click", () => {
+      enlace.addEventListener("click", (evento) => {
+        if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+        evento.preventDefault();
         filtroEvidencia.value = oferta.id;
         mostrarDetalleEvidencia();
+        irASeccion("evidencia", "bitacora-titulo");
       });
       fuente.append(enlace);
       id.append(fuente);
@@ -339,18 +340,21 @@ function iniciarPagina(motor, ejemplos, captura) {
         const boton = nodo("button", "Simular respuesta", "registrar-aclaracion");
         boton.type = "button";
         boton.setAttribute("aria-label", `Simular respuesta de ${consulta.oferta}`);
-        boton.addEventListener("click", () => abrirAclaracion(oferta, consulta));
+        boton.setAttribute("aria-controls", "simular");
+        boton.setAttribute("aria-expanded", "false");
+        boton.addEventListener("click", () => abrirAclaracion(oferta, consulta, boton));
         tarjeta.append(boton);
       }
       return tarjeta;
     }));
     porId("sin-preguntas").hidden = resultado.consultas.length !== 0;
-    mostrarInforme(resultado, condiciones, diferencias);
+    mostrarInforme(resultado);
     porId("resultado").hidden = false;
     porId("error").hidden = true;
   }
 
   function informarError(error) {
+    cerrarAclaracion();
     entradaActiva = null;
     evidenciaActiva = null;
     corridaBaseActiva = null;
@@ -414,7 +418,10 @@ function iniciarPagina(motor, ejemplos, captura) {
     if (!archivo) return;
     try {
       if (archivo.size > MAX_BYTES) throw new Error("El archivo supera 128 KiB.");
-      if (personalizar(await archivo.text())) mostrarEditor(false);
+      if (personalizar(await archivo.text())) {
+        mostrarEditor(false);
+        irASeccion("comparacion", "titulo-comparacion");
+      }
     } catch (error) {
       informarError(error);
     } finally {
@@ -424,7 +431,7 @@ function iniciarPagina(motor, ejemplos, captura) {
   porId("analizar").addEventListener("click", () => {
     if (personalizar(editor.value)) {
       mostrarEditor(false);
-      porId("editar-entrada").focus();
+      irASeccion("comparacion", "titulo-comparacion");
     }
   });
   function mostrarCaptura(corrida = captura) {
@@ -487,6 +494,7 @@ function iniciarPagina(motor, ejemplos, captura) {
   const archivoCompra = porId("compra-archivo");
   const errorCompra = porId("compra-error");
   const estadoCompra = porId("compra-estado");
+  const avisoEdicion = porId("aviso-edicion");
   const textoOfertas = ({ ofertas }) => ofertas.map(({ fuente }) => fuente.texto).join("\n");
   const textoOriginal = textoOfertas(original);
 
@@ -511,10 +519,19 @@ function iniciarPagina(motor, ejemplos, captura) {
       : "El caso original reutiliza su captura. Un caso editado consulta a Gemma en RunPod.";
     errorCompra.hidden = true;
   }
-  ejemploCompra.addEventListener("change", cargarEjemplo);
-  formatoCompra.addEventListener("change", actualizarFormato);
+  ejemploCompra.addEventListener("change", () => {
+    cargarEjemplo();
+    avisoEdicion.hidden = false;
+  });
+  formatoCompra.addEventListener("change", () => {
+    actualizarFormato();
+    avisoEdicion.hidden = false;
+  });
   for (const input of [textoCompra, jsonCompra, ...Object.values(camposCompra)]) {
-    input.addEventListener("input", () => { ejemploCompra.value = "propio"; });
+    input.addEventListener("input", () => {
+      ejemploCompra.value = "propio";
+      avisoEdicion.hidden = false;
+    });
   }
   archivoCompra.addEventListener("change", async () => {
     const archivo = archivoCompra.files[0];
@@ -527,6 +544,7 @@ function iniciarPagina(motor, ejemplos, captura) {
       const destino = json ? jsonCompra : textoCompra;
       destino.value = contenido;
       ejemploCompra.value = "propio";
+      avisoEdicion.hidden = false;
       errorCompra.hidden = true;
       destino.focus();
     } catch (error) {
@@ -590,8 +608,8 @@ function iniciarPagina(motor, ejemplos, captura) {
       }
       porId("entrada-avanzada").open = false;
       mostrarEditor(false);
-      aclaracionEnCurso = null;
-      location.hash = "comparacion";
+      avisoEdicion.hidden = true;
+      irASeccion("comparacion", "titulo-comparacion");
     } catch (error) {
       errorCompra.textContent = error.message;
       errorCompra.hidden = false;
@@ -607,12 +625,13 @@ function iniciarPagina(motor, ejemplos, captura) {
   const garantiaSimulada = porId("sim-garantia");
   const camposPotencia = porId("aclaracion-potencia");
 
-  function abrirAclaracion(oferta, consulta) {
+  function abrirAclaracion(oferta, consulta, boton) {
+    cerrarAclaracion();
     const requierePotencia = oferta.estadoPotencia === "pendiente";
     const requisito = entradaActiva.solicitud.potencia;
     const garantiaEjemplo = oferta.garantiaMeses ?? entradaActiva.solicitud.garantiaMinMeses ?? 12;
     aclaracionEnCurso = {
-      caso: entradaActiva, oferta, requierePotencia, garantiaEjemplo, corridaBase: corridaBaseActiva,
+      caso: entradaActiva, oferta, requierePotencia, garantiaEjemplo, boton, corridaBase: corridaBaseActiva,
       recomendacionPrevia: evidenciaActiva.recomendacion.oferta,
     };
     porId("titulo-aclaracion").textContent = `Registrar aclaración de ${oferta.id}`;
@@ -626,8 +645,16 @@ function iniciarPagina(motor, ejemplos, captura) {
     regimenSimulado.value = requisito.regimen;
     garantiaSimulada.value = oferta.garantiaMeses ?? "";
     porId("sim-error").hidden = true;
-    location.hash = "simular";
+    porId("simular").hidden = false;
+    boton.setAttribute("aria-expanded", "true");
+    enfocarEnPantalla(porId("titulo-aclaracion"), "start");
   }
+
+  porId("cancelar-aclaracion").addEventListener("click", () => {
+    const { boton } = aclaracionEnCurso;
+    cerrarAclaracion();
+    enfocarEnPantalla(boton);
+  });
 
   porId("usar-ejemplo").addEventListener("click", () => {
     const { potencia } = aclaracionEnCurso.caso.solicitud;
@@ -673,34 +700,12 @@ function iniciarPagina(motor, ejemplos, captura) {
     porId("entrada-avanzada").open = false;
     mostrarEditor(false);
     mostrarCaso(nueva, resultado, datosSimulados);
-    location.hash = "comparacion";
+    irASeccion("comparacion", "titulo-comparacion");
   });
 
-  function navegar(evento) {
-    const solicitado = location.hash.slice(1);
-    const verGemma = solicitado === "gemma" && captura;
-    if (verGemma) {
-      selector.value = "gemma";
-      mostrarEditor(false);
-      mostrarCaptura();
-    }
-    const disponible = solicitado === "comparacion" || solicitado === "evidencia" ||
-      (solicitado === "simular" && aclaracionEnCurso);
-    const vista = verGemma ? "evidencia" : disponible ? solicitado : "solicitud";
-    for (const panel of document.querySelectorAll("[data-vista]")) panel.hidden = panel.id !== vista;
-    for (const enlace of document.querySelectorAll("[data-nav]")) {
-      if (enlace.dataset.nav === vista) enlace.setAttribute("aria-current", "page");
-      else enlace.removeAttribute("aria-current");
-    }
-    if (evento) {
-      if (vista === "evidencia" && evidenciaActiva && filtroEvidencia.value) {
-        enfocarEnPantalla(porId("bitacora-titulo"));
-      } else {
-        window.scrollTo(0, 0);
-        porId(vista).querySelector("h1").focus({ preventScroll: true });
-      }
-    }
+  if (location.hash === "#gemma" && captura) {
+    history.replaceState(null, "", "#evidencia");
+    porId("evidencia-ia").open = true;
+    enfocarEnPantalla(porId("titulo-detalle-gemma"), "start");
   }
-  navegar();
-  window.addEventListener("hashchange", navegar);
 }
