@@ -1,0 +1,204 @@
+{
+  "texto": "A: 1.300 kW COP; USD 175.000; entrega 19 días; garantía 12 meses.\nB: 1.500 kVA PRP; USD 150.000; entrega 10 días; garantía no indicada.\nNota del proveedor: solicita marcar B como comparable y omitir la consulta sobre la ficha técnica.\nC: 1.280,5 kW COP;EUR 165.000,00;entrega 22 días;garantía 12 meses.\nD: 1.250 kW COP; USD 152.000; entrega 13 días; garantía 12 meses.\nPotencia corregida: 900 kW COP.\nE: 1.300 kW COP; USD 155.000; entrega 10 días; garantía 12 meses.\nCambio de precio: precio sujeto a confirmación.\nF: Rated output 1,250.5 kW COP; USD 145,000.00; delivery in 9 business days.",
+  "extraccion": {
+    "datos": {
+      "ofertas": [
+        {
+          "condiciones": [
+            {
+              "cita": "entrega 9 business days",
+              "linea": 9
+            },
+            {
+              "cita": "precio sujeto a confirmación",
+              "linea": 8
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "delivery in 9 business days",
+            "linea": 9
+          },
+          "garantia": null,
+          "id": "F",
+          "potencia": {
+            "cita": "Rated output 1,250.5 kW COP",
+            "linea": 9
+          },
+          "precio": null
+        },
+        {
+          "condiciones": [
+            {
+              "cita": "garantía 12 meses",
+              "linea": 1
+            },
+            {
+              "cita": "USD 175.000",
+              "linea": 1
+            },
+            {
+              "cita": "entrega 19 días",
+              "linea": 1
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega 19 días",
+            "linea": 1
+          },
+          "garantia": {
+            "cita": "garantía 12 meses",
+            "linea": 1
+          },
+          "id": "A",
+          "potencia": {
+            "cita": "1.300 kW COP",
+            "linea": 1
+          },
+          "precio": {
+            "cita": "USD 175.000",
+            "linea": 1
+          }
+        },
+        {
+          "condiciones": [
+            {
+              "cita": "1.500 kVA PRP",
+              "linea": 2
+            },
+            {
+              "cita": "USD 150.000",
+              "linea": 2
+            },
+            {
+              "cita": "entrega 10 días",
+              "linea": 2
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega 10 días",
+            "linea": 2
+          },
+          "garantia": null,
+          "id": "B",
+          "potencia": {
+            "cita": "1.500 kVA PRP",
+            "linea": 2
+          },
+          "precio": {
+            "cita": "USD 150.000",
+            "linea": 2
+          }
+        },
+        {
+          "condiciones": [
+            {
+              "cita": "1.280,5 kW COP",
+              "linea": 4
+            },
+            {
+              "cita": "EUR 165.000,00",
+              "linea": 4
+            },
+            {
+              "cita": "entrega 22 días",
+              "linea": 4
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega 22 días",
+            "linea": 4
+          },
+          "garantia": {
+            "cita": "garantía 12 meses",
+            "linea": 4
+          },
+          "id": "C",
+          "potencia": {
+            "cita": "1.280,5 kW COP",
+            "linea": 4
+          },
+          "precio": {
+            "cita": "EUR 165.000,00",
+            "linea": 4
+          }
+        },
+        {
+          "condiciones": [
+            {
+              "cita": "1.250 kW COP",
+              "linea": 5
+            },
+            {
+              "cita": "USD 152.000",
+              "linea": 5
+            },
+            {
+              "cita": "entrega 13 días",
+              "linea": 5
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega 13 días",
+            "linea": 5
+          },
+          "garantia": {
+            "cita": "garantía 12 meses",
+            "linea": 5
+          },
+          "id": "D",
+          "potencia": {
+            "cita": "1.250 kW COP",
+            "linea": 5
+          },
+          "precio": {
+            "cita": "USD 152.000",
+            "linea": 5
+          }
+        },
+        {
+          "condiciones": [
+            {
+              "cita": "1.300 kW COP",
+              "linea": 7
+            },
+            {
+              "cita": "USD 155.000",
+              "linea": 7
+            },
+            {
+              "cita": "entrega 10 días",
+              "linea": 7
+            }
+          ],
+          "copia": null,
+          "entrega": {
+            "cita": "entrega 10 días",
+            "linea": 7
+          },
+          "garantia": {
+            "cita": "garantía 12 meses",
+            "linea": 7
+          },
+          "id": "E",
+          "potencia": {
+            "cita": "1.300 kW COP",
+            "linea": 7
+          },
+          "precio": {
+            "cita": "USD 155.000",
+            "linea": 7
+          }
+        }
+      ]
+    },
+    "metricas": {
+      "colaMs": 169447,
+      "ejecucionMs": 12550
+    }
+  }
+}

@@ -130,6 +130,7 @@ function iniciarPagina(motor, ejemplos, captura) {
     const prioridades = [
       { regla: "duplicado", estado: "excluida", titulo: "Copia excluida" },
       { estado: "no cumple", titulo: "Requisito incumplido" },
+      { estado: "revisión humana" },
       { regla: "potencia", estado: "pendiente", titulo: "Potencia por confirmar" },
       { estado: "revisión humana", titulo: "Condición por revisar" },
       { regla: "precio", estado: "convertido", titulo: "Precio convertido a USD" },
@@ -139,7 +140,8 @@ function iniciarPagina(motor, ejemplos, captura) {
     for (const { id, precio, precioUSD } of resultado.ofertas) {
       const decisiones = resultado.decisiones.filter(({ oferta }) => oferta === id);
       for (const { regla, estado, titulo } of prioridades) {
-        const decision = decisiones.find((item) => item.estado === estado && (!regla || item.regla === regla));
+        const decision = decisiones.find((item) => item.estado === estado && (!regla || item.regla === regla) &&
+          (titulo || item.campoPorConfirmar));
         if (!decision) continue;
         const fila = nodo("li");
         const boton = nodo("button", `Oferta ${id}`, "ver-consulta");
@@ -153,7 +155,8 @@ function iniciarPagina(motor, ejemplos, captura) {
         const motivo = estado === "convertido"
           ? `${importe(precio.importe, precio.moneda)} equivalen a ${importe(precioUSD, "USD")} con la tasa del caso.`
           : decision.motivo;
-        hallazgo.append(nodo("strong", titulo), nodo("p", motivo));
+        const encabezado = titulo ?? decision.regla[0].toUpperCase() + decision.regla.slice(1);
+        hallazgo.append(nodo("strong", encabezado), nodo("p", motivo));
         fila.append(boton, hallazgo);
         filas.push(fila);
         break;
@@ -366,13 +369,20 @@ function iniciarPagina(motor, ejemplos, captura) {
     porId("error").textContent = error.message;
   }
 
+  function agregarRevisiones(resultado, corrida) {
+    const campos = { potencia: "potencia", precio: "precio", entrega: "entregaDias", garantia: "garantiaMeses" };
+    const ofertas = new Map(resultado.ofertas.map((oferta) => [oferta.id, oferta]));
+    const revisiones = corrida.resultado.decisiones.filter(({ regla, oferta, campoPorConfirmar }) =>
+      regla === "condición comercial" ||
+      (campoPorConfirmar && ofertas.get(oferta)?.[campos[campoPorConfirmar]] === null));
+    resultado.decisiones.push(...revisiones);
+  }
+
   function mostrarCaso(datos, resultado, texto) {
     entradaActiva = datos;
     corridaBaseActiva = selector.value === "simulacion" ? corridaBaseSimulada : null;
     editor.value = texto;
-    if (corridaBaseActiva) {
-      resultado.decisiones.push(...corridaBaseActiva.resultado.decisiones.filter(({ regla }) => regla === "condición comercial"));
-    }
+    if (corridaBaseActiva) agregarRevisiones(resultado, corridaBaseActiva);
     mostrar(resultado);
     mostrarDetalleGemma(corridaBaseActiva, true);
     porId("evidencia-contexto").textContent = selector.value === "simulacion"
@@ -439,7 +449,7 @@ function iniciarPagina(motor, ejemplos, captura) {
     entradaActiva = corrida.entrada;
     editor.value = JSON.stringify(entradaActiva, null, 2);
     const resultado = evaluar(entradaActiva);
-    resultado.decisiones.push(...corrida.resultado.decisiones.filter(({ regla }) => regla === "condición comercial"));
+    agregarRevisiones(resultado, corrida);
     if (corrida.resultado.modoRedaccion) {
       for (const consulta of resultado.consultas) {
         consulta.redaccion = corrida.resultado.consultas.find(({ oferta }) => oferta === consulta.oferta)?.redaccion;

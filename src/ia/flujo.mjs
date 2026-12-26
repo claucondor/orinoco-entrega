@@ -10,9 +10,16 @@ function procesarExtraccion(texto, configuracion, datos, archivo) {
   const resultado = evaluar(entrada);
   resultado.extraccion = hallazgos;
   for (const hallazgo of hallazgos) {
+    const { oferta, campo, motivo, fuente, citaOriginal } = hallazgo;
+    const etiqueta = campo === "garantia" ? "garantía" : campo;
     resultado.decisiones.push({
-      oferta: hallazgo.oferta, regla: `evidencia de ${hallazgo.campo}`, estado: hallazgo.estado,
-      motivo: hallazgo.motivo, fuentes: [hallazgo.fuente ?? resultado.ofertas.find(({ id }) => id === hallazgo.oferta).fuente],
+      oferta, motivo,
+      regla: fuente ? `confirmar ${etiqueta}` : `evidencia de ${etiqueta}`,
+      estado: fuente ? "revisión humana" : hallazgo.estado,
+      ...(fuente && { campoPorConfirmar: campo }),
+      fuentes: fuente
+        ? [fuente, ...(citaOriginal ? [citaOriginal] : [])]
+        : [resultado.ofertas.find(({ id }) => id === oferta).fuente],
     });
   }
   for (const revision of revisiones) {

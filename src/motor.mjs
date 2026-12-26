@@ -7,7 +7,7 @@ const preguntasPorMotivo = {
   entrega: () => "¿Podrían confirmar el plazo de entrega en días calendario?",
   garantia: () => "¿Podrían confirmar la duración de la garantía y qué cubre?",
 };
-const etiquetaPrecioProvisional = /\b(?:precio|importe|monto|tarifa)(?:\s+(?:total|unitari[oa]|ofertad[oa]))?(?:\s*:\s*|\s+)(?:(?:es|queda|est[aá])\s+)?(?:sujet[oa]\s+a\s+(?:aprobaci[oó]n|confirmaci[oó]n|validaci[oó]n)|pendiente\s+de\s+(?:aprobaci[oó]n|confirmaci[oó]n|validaci[oó]n)|por\s+(?:aprobar|confirmar|validar)|estimad[oa]|referencial)\b/i;
+const etiquetaPrecioProvisional = /\b(?:precio|importe|monto|tarifa)(?:\s+(?:total|unitari[oa]|ofertad[oa]))?(?:\s*:\s*|\s+)(?:(?:es|queda|est[aá])\s+)?(?:sujet[oa]\s+a\s+(?:aprobaci[oó]n|confirmaci[oó]n|validaci[oó]n)|pendiente\s+de\s+(?:aprobaci[oó]n|confirmaci[oó]n|validaci[oó]n)|por\s+(?:aprobar|confirmar|validar)|estimad[oa]|referencial|provisional)\b/i;
 
 export function detectarPrecioProvisional(texto) {
   return texto.match(etiquetaPrecioProvisional)?.[0] ?? null;

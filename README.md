@@ -32,7 +32,7 @@ El CLI y el navegador usan el mismo motor de reglas. La carpeta de salida contie
 ## Flujo con Gemma
 
 1. **Entrada.** El comprador aporta el requisito y el cambio de moneda en un JSON separado del texto de los proveedores. JavaScript divide el texto en bloques identificados. Gemma propone una cita literal y un número de línea por campo.
-2. **Validación y decisión.** JavaScript verifica el esquema, la pertenencia de cada cita y la cláusula completa. Una cita inválida o ambigua deja el campo pendiente. El motor aplica los requisitos explícitos. Las condiciones adicionales que Gemma cite, como transporte excluido, quedan en el reporte para revisión humana y conservan la línea de origen.
+2. **Validación y decisión.** JavaScript verifica el esquema, la pertenencia de cada cita y la cláusula completa. Una cita inválida o ambigua deja el campo pendiente. Ante una corrección incompatible, el informe indica qué dato confirmar y conserva tanto la cita propuesta como la línea que la contradice. El motor compara las ofertas con datos verificados. Las condiciones comerciales adicionales, como transporte excluido, se muestran con su fuente para revisión humana.
 3. **Redacción.** Las reglas eligen las preguntas según el motivo de la aclaración. Gemma selecciona el saludo, la introducción y el cierre de un conjunto permitido. La aplicación conserva el texto de cada pregunta y usa una plantilla si falla la llamada. Las ofertas descartadas conservan sus hallazgos en la bitácora y quedan fuera de los borradores. Las tasas faltantes quedan como pendientes de Compras.
 
 ### Cambiar preguntas a partir del feedback
@@ -54,18 +54,18 @@ El informe de evaluación con sus trazas se genera desde el repositorio.
 ```sh
 node scripts/evals.mjs --lista
 node scripts/evals.mjs --caso 07
-node scripts/evals.mjs --caso 40 --json
+node scripts/evals.mjs --caso 55 --json
 node scripts/evals.mjs
 node scripts/evals.mjs --json > evaluaciones.json
 ```
 
-`--lista` muestra los 40 casos con su número, grupo y origen. `--caso` ejecuta uno y muestra sus comprobaciones. Con `--json` se incluyen los valores observados y esperados, las etapas y las métricas de las capturas cuando están disponibles. Un fallo devuelve un código de salida distinto de cero.
+`--lista` muestra los 55 casos con su número, grupo y origen. `--caso` ejecuta uno y muestra sus comprobaciones. Con `--json` se incluyen los valores observados y esperados, las etapas y las métricas de las capturas cuando están disponibles. Un fallo devuelve un código de salida distinto de cero.
 
 El caso 01 compara la captura de Orinoco con un [resultado esperado anotado](evals/esperado-orinoco.json). Gemma propuso 11 de 12 citas correctas. El filtro conservó las 11 citas esperadas, las 4 decisiones y las 3 preguntas.
 
-La suite tiene 37 escenarios controlados y 3 capturas reales de Gemma. Cubre errores de entrada y de tipos, citas cruzadas o recortadas, condiciones de compra, instrucciones del proveedor, cambios fuera del contrato de redacción y fallos del modelo. Las capturas 39 y 40 reproducen una oferta con precio provisional y otra que pide suprimir la consulta técnica.
+La suite tiene 51 escenarios controlados y 4 capturas reales de Gemma. Los casos 41–54 cubren declaraciones contradictorias, formatos numéricos y límites de entrada. En el caso 55, Gemma citó la potencia anterior a una corrección y un precio sujeto a confirmación. El validador dejó ambos campos pendientes, conservó las referencias y comparó las dos ofertas verificadas.
 
-La suite completa corre sin credenciales ni llamadas nuevas. El argumento `--captura archivo.json` sustituye la captura guardada del caso 01. Los escenarios controlados verifican los límites de confianza de la aplicación. Las tres capturas miden casos concretos de Gemma. [OWASP LLM01](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) · [NIST AI 600-1](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)
+La suite completa corre sin credenciales ni llamadas nuevas. El argumento `--captura archivo.json` sustituye la captura guardada del caso 01. Los escenarios controlados verifican los límites de confianza de la aplicación. Las capturas miden casos concretos de Gemma. [OWASP LLM01](https://genai.owasp.org/llm2026/llm012026-prompt-injection/) · [NIST AI 600-1](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf#page=35)
 
 Hay [cinco muestras adicionales de Gemma en RunPod](evals/capturas) sobre decimales locales, potencias contradictorias, días hábiles con garantía negada, inglés y portugués con espacios Unicode. El modelo propuso citas en ambos idiomas. El validador dejó pendientes los campos que excedían los formatos admitidos. Se pueden reproducir sin credenciales con `node --test --test-name-pattern="muestra real de Gemma" test/ia.test.mjs`.
 

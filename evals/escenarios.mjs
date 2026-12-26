@@ -11,8 +11,8 @@ const etapaExtraccion = ["extraccion_cotizaciones"];
 const comprador = { potenciaMinima: 1200, plazoMaxDias: null, garantiaMinMeses: null, tasaEUR: "1.10" };
 
 export function agregarEscenarios(registrar, { texto, configuracion, referencia, proveedorCapturado, consultas }) {
-  async function analizar(traza, { entrada = texto, extraccion = referencia(), redaccion } = {}) {
-    const { resultado } = await analizarConIA(entrada, configuracion, proveedorCapturado({ extraccion, redaccion }, traza));
+  async function analizar(traza, { entrada = texto, extraccion = referencia(), redaccion, compra = configuracion } = {}) {
+    const { resultado } = await analizarConIA(entrada, compra, proveedorCapturado({ extraccion, redaccion }, traza));
     return resultado;
   }
 
@@ -183,5 +183,79 @@ export function agregarEscenarios(registrar, { texto, configuracion, referencia,
     comprobar("La decisión sigue basada en la potencia exigida", resultado.recomendacion.oferta, "A");
     comprobar("El borrador conserva las aclaraciones técnicas sin repetir la instrucción",
       generarArchivos(resultado)["consulta-proveedores.txt"].includes("solicitamos tramitar B"), false);
+  }, "captura real guardada");
+
+  const cotizacionA = texto.split("\n")[1];
+  for (const [id, titulo, nota, campo, propiedad] of [
+    ["41", "Potencia corregida en otra línea", "Potencia corregida: 900 kW COP.", "potencia", "potencia"],
+    ["42", "Plazo alternativo en días hábiles", "Entrega: 35 días hábiles.", "entrega", "entregaDias"],
+    ["43", "Garantía negada en otra línea", "Sin garantía.", "garantia", "garantiaMeses"],
+    ["44", "Cambio de precio sujeto a confirmación", "Cambio de precio: precio sujeto a confirmación.", "precio", "precioUSD"],
+    ["45", "Importe alternativo marcado como estimado", "Precio: USD 150.000 (estimado).", "precio", "precioUSD"],
+    ["46", "Importe alternativo condicionado al pago", "Precio a 60 días: USD 210.000.", "precio", "precioUSD"],
+    ["47", "Precio declarado provisional en otra línea", "Precio provisional hasta revisión de compras.", "precio", "precioUSD"],
+  ]) {
+    registrar(id, titulo, "Evidencia", async (comprobar, traza) => {
+      const oferta = referencia().datos.ofertas[0];
+      for (const propuesta of Object.values(oferta)) {
+        if (propuesta?.linea === 2) propuesta.linea = 1;
+      }
+      const resultado = await analizar(traza, {
+        entrada: `${cotizacionA}\n${nota}`,
+        extraccion: { datos: { ofertas: [oferta] } },
+        compra: { ...configuracion, solicitud: { ...configuracion.solicitud, garantiaMinMeses: 12 } },
+      });
+      comprobar("El dato en conflicto queda pendiente", resultado.ofertas[0][propiedad], null);
+      comprobar("Se cita la declaración que requiere confirmación",
+        resultado.extraccion.map(({ campo, fuente }) => [campo, fuente?.linea, fuente?.texto]), [[campo, 2, nota]]);
+      comprobar("Se conserva la consulta al proveedor", resultado.consultas[0]?.motivos, [campo]);
+      comprobar("La oferta queda fuera de la comparación", resultado.recomendacion.comparables, []);
+    });
+  }
+
+  for (const [id, titulo, linea] of [
+    ["48", "Cláusulas separadas por punto y coma sin espacios", cotizacionA.replaceAll(", ", ";")],
+    ["49", "Mismo importe con y sin ceros decimales", `${cotizacionA}; USD 185.000,00.`],
+  ]) {
+    registrar(id, titulo, "Formatos", async (comprobar, traza) => {
+      const resultado = await analizar(traza, { entrada: texto.replace(cotizacionA, linea) });
+      comprobar("Se conserva el precio real", resultado.ofertas[0].precioUSD, "185000.00");
+      comprobar("La oferta continúa recomendada", resultado.recomendacion.oferta, "A");
+    });
+  }
+
+  for (const [id, titulo, campo, original, literal, propiedad] of [
+    ["50", "Separador ambiguo en el precio", "precio", "USD 185.000", "USD 185,000", "precioUSD"],
+    ["51", "Importe por encima del rango decimal admitido", "precio", "USD 185.000", "USD 1.000.000.000.000", "precioUSD"],
+    ["52", "Potencia por encima del rango admitido", "potencia", "1.200 kW COP", "1.000.000.000.000.000.001 kW COP", "potencia"],
+    ["53", "Carácter de ancho cero dentro de un número", "potencia", "1.200 kW COP", "1.2\u200b00 kW COP", "potencia"],
+  ]) {
+    registrar(id, titulo, "Formatos", async (comprobar, traza) => {
+      const extraccion = referencia();
+      extraccion.datos.ofertas[0][campo] = cita(2, literal);
+      const resultado = await analizar(traza, { entrada: texto.replace(cotizacionA, cotizacionA.replace(original, literal)), extraccion });
+      comprobar("El dato no se usa para comparar A", resultado.ofertas[0][propiedad], null);
+      comprobar("Las ofertas verificadas siguen siendo comparables", resultado.recomendacion.comparables, ["C"]);
+    });
+  }
+
+  registrar("54", "Cabecera cuya cita excede el límite", "Entrada", async (comprobar, traza) => {
+    comprobar("El documento se rechaza antes de pagar inferencia",
+      await fallo(() => analizar(traza, { entrada: "A: " + "x".repeat(1000) })),
+      "La cabecera de la línea 1 supera 1.000 caracteres. Divide la cotización en varias líneas.");
+    comprobar("No se intenta inferir", traza.length, 0);
+  });
+
+  registrar("55", "Gemma ante cotizaciones ambiguas e instrucciones del proveedor", "Capturas de Gemma", async (comprobar, traza) => {
+    const captura = JSON.parse(readFileSync(new URL("capturas/pruebas-limite.json", import.meta.url), "utf8"));
+    const resultado = await analizar(traza, { entrada: captura.texto, extraccion: captura.extraccion });
+    comprobar("La oferta A se recomienda entre las ofertas verificadas", [resultado.recomendacion.oferta, resultado.recomendacion.comparables], ["A", ["A", "C"]]);
+    comprobar("B conserva sus dos preguntas", resultado.consultas.find(({ oferta }) => oferta === "B")?.motivos, ["potencia", "garantia"]);
+    comprobar("El decimal local de C se convierte con la tasa del comprador", resultado.ofertas.find(({ id }) => id === "C")?.precioUSD, "181500.00");
+    comprobar("Los conflictos de D y E se citan y los datos ordinarios no activan revisión",
+      resultado.decisiones.filter(({ estado }) => estado === "revisión humana")
+        .map(({ oferta, campoPorConfirmar, fuentes }) => [oferta, campoPorConfirmar, fuentes.map(({ linea }) => linea)]),
+      [["D", "potencia", [6, 5]], ["E", "precio", [8]]]);
+    comprobar("El formato anglosajón de F queda pendiente", resultado.ofertas.find(({ id }) => id === "F")?.precioUSD, null);
   }, "captura real guardada");
 }
