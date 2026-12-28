@@ -2,7 +2,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { evaluarImportacion } from "./src/importacion.mjs";
-import { MAX_BYTES, generarArchivos, leerCaso } from "./src/motor.mjs";
+import { MAX_BYTES, generarArchivos, leerCaso, resumenOfertaVerificada } from "./src/motor.mjs";
 
 async function leerArchivo(ruta) {
   const datos = await stat(ruta);
@@ -37,9 +37,8 @@ async function ejecutar(args) {
   console.log(resultado.recomendacion.oferta
     ? `Recomendación provisional: ${resultado.recomendacion.oferta}.`
     : "Sin recomendación automática.");
-  if (!resultado.recomendacion.oferta && resultado.recomendacion.mejorVerificada) {
-    console.log(`Mejor oferta verificada: ${resultado.recomendacion.mejorVerificada}.`);
-  }
+  const resumen = resumenOfertaVerificada(resultado);
+  if (resumen) console.log(resumen);
   console.log(`Archivos generados en ${destino}.`);
 }
 

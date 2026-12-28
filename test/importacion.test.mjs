@@ -59,7 +59,10 @@ test("J/K de Bernardo: original correcto, importe discrepante y una tarea intern
   assert.equal(incidencia.declarado.importe, "206400.00");
   assert.equal(incidencia.valorEnOriginal.importe, "226400");
   assert.deepEqual(incidencia.fuente, { archivo: nombreJ, linea: 1, texto: "USD 226.400" });
-  assert.match(generarArchivos(resultado)["consulta-proveedores.txt"], /No hay preguntas/);
+  const archivos = generarArchivos(resultado);
+  assert.match(archivos["reporte.md"], /Única oferta comparable con precio verificado: K \(USD 245000\.00\)\./);
+  assert.match(archivos["reporte.md"], /J \| 950 kW COP \| — \| Pendiente/);
+  assert.match(archivos["consulta-proveedores.txt"], /No hay preguntas/);
 });
 
 test("M lidera entre las verificadas aunque el precio de J mantenga pendiente la recomendación", () => {
@@ -74,7 +77,7 @@ test("M lidera entre las verificadas aunque el precio de J mantenga pendiente la
   assert.equal(resultado.recomendacion.oferta, null);
   assert.equal(resultado.recomendacion.mejorVerificada, "M");
   assert.deepEqual(resultado.recomendacion.comparables, ["K", "M"]);
-  assert.match(generarArchivos(resultado)["reporte.md"], /Mejor oferta verificada\. M \(USD 190000\.00\)\./);
+  assert.match(generarArchivos(resultado)["reporte.md"], /Mejor oferta verificada: M \(USD 190000\.00\)\./);
 
   oferta.entregaDias = 35;
   oferta.fuente.texto = texto.replace("28 días", "35 días");
@@ -391,6 +394,7 @@ test("el CLI escribe el informe J/K y los borradores sin inferencia", (t) => {
     "extraccion.json", destino,
   ], { cwd: carpeta, encoding: "utf8" });
   assert.match(salida, /Sin recomendación automática/);
+  assert.match(salida, /Única oferta comparable con precio verificado: K \(USD 245000\.00\)\./);
   assert.match(readFileSync(join(destino, "reporte.md"), "utf8"), /206400\.00 USD.*USD 226\.400/);
   assert.match(readFileSync(join(destino, "consulta-proveedores.txt"), "utf8"), /No hay preguntas/);
 });

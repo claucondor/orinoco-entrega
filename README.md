@@ -36,7 +36,7 @@ node cli.mjs --compras ejemplos/revision-externa/compras.json --original cotizac
 node --test test/importacion.test.mjs
 ```
 
-El CLI genera `reporte.md`, `decisiones.json` y `consulta-proveedores.txt`. J queda con precio pendiente porque el JSON trae USD 206.400 y su original cita USD 226.400. El informe conserva ambos valores. K mantiene sus USD 245.000 y aparece como la mejor oferta verificada mientras la recomendación del lote sigue pendiente. La diferencia genera una tarea para Compras.
+El CLI genera `reporte.md`, `decisiones.json` y `consulta-proveedores.txt`. J queda con precio pendiente porque el JSON trae USD 206.400 y su original cita USD 226.400. El informe conserva ambos valores. K aparece como la única oferta comparable con precio verificado, de USD 245.000, mientras la recomendación del lote sigue pendiente. La diferencia genera una tarea para Compras.
 
 `--compras` aporta la solicitud y las tasas. Cada `--original <id>=<ruta>` aporta un archivo de texto independiente. El JSON de extracción contiene `documentos` con `id` y `sha256`, y `ofertas` con valores y `fuente` o `fuentesCampos`. Cada referencia indica `documento`, `linea` y `texto`. Un archivo puede contener varias ofertas identificadas por cabeceras como `J:`. El identificador que declara la extracción nunca se usa para resolver rutas de entrada.
 

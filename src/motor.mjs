@@ -277,15 +277,23 @@ export function textoConsulta(consulta) {
   ].join("\n");
 }
 
+export function resumenOfertaVerificada({ ofertas, recomendacion }) {
+  if (recomendacion.oferta || !recomendacion.mejorVerificada) return null;
+  const oferta = ofertas.find(({ id }) => id === recomendacion.mejorVerificada);
+  const etiqueta = recomendacion.comparables.length === 1
+    ? "Única oferta comparable con precio verificado" : "Mejor oferta verificada";
+  return `${etiqueta}: ${oferta.id} (USD ${oferta.precioUSD}).`;
+}
+
 export function generarArchivos(resultado) {
   const { solicitud, ofertas, decisiones, consultas, pendientesComprador = [], recomendacion } = resultado;
-  const liderVerificado = recomendacion.oferta === null && recomendacion.mejorVerificada
-    ? ofertas.find(({ id }) => id === recomendacion.mejorVerificada) : null;
+  const resumen = resumenOfertaVerificada(resultado);
   const filas = ofertas.map((oferta) => [
     oferta.id,
     oferta.copiaDe ? `Copia de ${oferta.copiaDe}` : textoPotencia(oferta.potencia),
     oferta.precio ? `${oferta.precio.importe ?? "—"} ${oferta.precio.moneda ?? "—"}` : "—",
-    oferta.precioUSD ?? "—", oferta.entregaDias ?? "—", oferta.garantiaMeses ?? "—",
+    oferta.precioUSD ?? (resultado.verificacion && !oferta.copiaDe ? "Pendiente" : "—"),
+    oferta.entregaDias ?? "—", oferta.garantiaMeses ?? "—",
     oferta.estadoOferta ?? oferta.estadoPotencia, referencia(oferta.fuente),
   ].map(celda).join(" | "));
   const informe = [
@@ -304,7 +312,7 @@ export function generarArchivos(resultado) {
     recomendacion.oferta ? `Recomendación provisional. Oferta ${recomendacion.oferta}.` : "Sin recomendación automática.",
     recomendacion.motivo,
     `Ofertas comparables. ${recomendacion.comparables.join(", ") || "Ninguna"}.`,
-    ...(liderVerificado ? [`Mejor oferta verificada. ${liderVerificado.id} (USD ${liderVerificado.precioUSD}).`] : []),
+    ...(resumen ? [resumen, "Compras puede revisar las ofertas verificadas mientras aclara los datos pendientes."] : []),
     ...recomendacion.diferencias.map((diferencia) =>
       `Frente a ${diferencia.frenteA}, la diferencia es USD ${diferencia.ahorroUSD} de ahorro y ${diferencia.diasMenos} días menos de entrega.`),
     ...(pendientesComprador.length ? ["", "## Pendientes de compras", "", ...pendientesComprador.map((tarea) => `- ${tarea}`)] : []),
