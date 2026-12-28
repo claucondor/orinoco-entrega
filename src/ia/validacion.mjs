@@ -114,6 +114,39 @@ function citaCompleta(bloque, propuesta, campo) {
   return { fuente: { archivo: bloque.archivo, linea: linea.numero, texto: literal }, valor };
 }
 
+function citasDeLinea(texto, campo) {
+  return texto.split(separador).map(limpiarClausula)
+    .filter((clausula) => interpretarClausula(campo, clausula) !== null);
+}
+
+export function fichaDelOriginal(bloque) {
+  const ficha = { id: bloque.id };
+  for (const campo of campos) {
+    ficha[campo] = null;
+    for (const { texto, numero } of bloque.lineas) {
+      const [cita] = citasDeLinea(texto, campo);
+      if (cita) {
+        ficha[campo] = { linea: numero, cita };
+        break;
+      }
+    }
+  }
+  return ficha;
+}
+
+export function leerCitaDelCampo(bloque, campo, referencia) {
+  if (referencia?.documento !== bloque.archivo || typeof referencia.texto !== "string") return null;
+  const linea = bloque.lineas.find(({ numero }) => numero === referencia.linea);
+  if (!linea) return null;
+  let cita = referencia.texto;
+  if (cita === linea.texto) {
+    const candidatas = citasDeLinea(linea.texto, campo);
+    if (candidatas.length !== 1) return null;
+    [cita] = candidatas;
+  }
+  return citaCompleta(bloque, { linea: linea.numero, cita }, campo);
+}
+
 export function validarExtraccion(bloques, respuesta) {
   if (!Array.isArray(respuesta?.ofertas) || Object.keys(respuesta).length !== 1 || respuesta.ofertas.length !== bloques.length) {
     throw new Error("La extracción debe devolver una ficha por cada oferta.");

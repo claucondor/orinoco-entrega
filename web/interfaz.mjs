@@ -1,5 +1,5 @@
 function iniciarPagina(motor, ejemplos, captura) {
-  const { crearCasoSimulado, configurarCompra, evaluar, leerCaso, referencia, textoConsulta, textoPotencia, MAX_BYTES } = motor;
+  const { crearCasoSimulado, configurarCompra, evaluar, leerCaso, referencia, textoConsulta, textoPotencia } = motor;
   const porId = (id) => document.getElementById(id);
   const editor = porId("entrada-json");
   const selector = porId("seleccionar-caso");
@@ -8,7 +8,6 @@ function iniciarPagina(motor, ejemplos, captura) {
   const original = ejemplos.orinoco;
   let entradaActiva = null;
   let evidenciaActiva = null;
-  let datosPersonalizados = "";
   let datosSolicitud = "";
   let corridaEnVivo = null;
   let corridaBaseActiva = null;
@@ -402,12 +401,6 @@ function iniciarPagina(motor, ejemplos, captura) {
     }
   }
 
-  function personalizar(texto) {
-    datosPersonalizados = texto;
-    selector.querySelector('option[value="personalizado"]').hidden = false;
-    selector.value = "personalizado";
-    return cargar(texto);
-  }
   function mostrarEditor(abierto) {
     porId("editor-entrada").hidden = !abierto;
     porId("editar-entrada").setAttribute("aria-expanded", String(abierto));
@@ -418,31 +411,9 @@ function iniciarPagina(motor, ejemplos, captura) {
     mostrarEditor(false);
     if (selector.value === "gemma") mostrarCaptura();
     else if (selector.value === "en-vivo") mostrarCaptura(corridaEnVivo);
-    else if (selector.value === "personalizado") cargar(datosPersonalizados);
     else if (selector.value === "solicitud") cargar(datosSolicitud);
     else if (selector.value === "simulacion") cargar(datosSimulados);
     else cargar(JSON.stringify(ejemplos[selector.value], null, 2));
-  });
-  porId("archivo").addEventListener("change", async (evento) => {
-    const archivo = evento.target.files[0];
-    if (!archivo) return;
-    try {
-      if (archivo.size > MAX_BYTES) throw new Error("El archivo supera 128 KiB.");
-      if (personalizar(await archivo.text())) {
-        mostrarEditor(false);
-        irASeccion("comparacion", "titulo-comparacion");
-      }
-    } catch (error) {
-      informarError(error);
-    } finally {
-      evento.target.value = "";
-    }
-  });
-  porId("analizar").addEventListener("click", () => {
-    if (personalizar(editor.value)) {
-      mostrarEditor(false);
-      irASeccion("comparacion", "titulo-comparacion");
-    }
   });
   function mostrarCaptura(corrida = captura) {
     corridaBaseActiva = corrida;
@@ -523,9 +494,9 @@ function iniciarPagina(motor, ejemplos, captura) {
     const json = formatoCompra.value === "json";
     porId("compra-json-panel").hidden = !json;
     porId("compra-texto-panel").hidden = json;
-    archivoCompra.accept = json ? ".json,application/json" : ".txt,text/plain";
+    archivoCompra.closest("label").hidden = json;
     porId("compra-modo").textContent = json
-      ? "Los campos se comparan con reglas en el navegador."
+      ? "Compara los ejemplos de la demo. El CLI verifica el JSON externo contra sus originales."
       : "El caso original reutiliza su captura. Un caso editado consulta a Gemma en RunPod.";
     errorCompra.hidden = true;
   }
@@ -537,26 +508,24 @@ function iniciarPagina(motor, ejemplos, captura) {
     actualizarFormato();
     avisoEdicion.hidden = false;
   });
-  for (const input of [textoCompra, jsonCompra, ...Object.values(camposCompra)]) {
+  for (const input of [textoCompra, ...Object.values(camposCompra)]) {
     input.addEventListener("input", () => {
-      ejemploCompra.value = "propio";
+      if (input === textoCompra) ejemploCompra.value = "propio";
       avisoEdicion.hidden = false;
     });
   }
   archivoCompra.addEventListener("change", async () => {
     const archivo = archivoCompra.files[0];
     if (!archivo) return;
-    const json = formatoCompra.value === "json";
     try {
-      if (archivo.size > (json ? MAX_BYTES : 48_000)) throw new Error("El archivo supera el límite del formato.");
+      if (archivo.size > 48_000) throw new Error("El archivo supera el límite del formato.");
       const contenido = await archivo.text();
-      if (!json && contenido.length > 12000) throw new Error("Ingresa hasta 12.000 caracteres de cotizaciones.");
-      const destino = json ? jsonCompra : textoCompra;
-      destino.value = contenido;
+      if (contenido.length > 12000) throw new Error("Ingresa hasta 12.000 caracteres de cotizaciones.");
+      textoCompra.value = contenido;
       ejemploCompra.value = "propio";
       avisoEdicion.hidden = false;
       errorCompra.hidden = true;
-      destino.focus();
+      textoCompra.focus();
     } catch (error) {
       errorCompra.textContent = error.message;
       errorCompra.hidden = false;
@@ -587,8 +556,9 @@ function iniciarPagina(motor, ejemplos, captura) {
     try {
       const configuracion = configurarCompra(requisitos);
       if (formatoCompra.value === "json") {
-        const ofertas = leerCaso(jsonCompra.value);
-        const entrada = { ...configuracion, ofertas };
+        const ejemplo = ejemplos[ejemploCompra.value];
+        if (!ejemplo) throw new Error("Selecciona un ejemplo de la demo o verifica el JSON externo con el CLI y sus originales.");
+        const entrada = { ...configuracion, ofertas: ejemplo.ofertas };
         const resultado = evaluar(entrada);
         datosSolicitud = JSON.stringify(entrada, null, 2);
         selector.querySelector('option[value="solicitud"]').hidden = false;

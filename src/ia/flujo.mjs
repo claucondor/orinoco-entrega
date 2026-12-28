@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { evaluar } from "../motor.mjs";
 import { crearExtraccion } from "./extraccion.mjs";
 import { crearRedaccion, opcionesRedaccion } from "./redaccion.mjs";
@@ -8,6 +9,7 @@ function procesarExtraccion(texto, configuracion, datos, archivo) {
   const { ofertas, hallazgos, revisiones } = validarExtraccion(bloques, datos);
   const entrada = { solicitud: configuracion.solicitud, cambiosAUSD: configuracion.cambiosAUSD, ofertas };
   const resultado = evaluar(entrada);
+  resultado.documentoOriginal = { archivo: bloques[0].archivo, sha256: createHash("sha256").update(texto, "utf8").digest("hex") };
   resultado.extraccion = hallazgos;
   for (const hallazgo of hallazgos) {
     const { oferta, campo, motivo, fuente, citaOriginal } = hallazgo;

@@ -1,0 +1,52 @@
+{
+  "documentos": [
+    {
+      "id": "cotizacion-j.txt",
+      "sha256": "0dc800dbff509fa5bd08d1d8a28e9a3aa3e3b1e78df21602de53f4628c231625"
+    },
+    {
+      "id": "cotizacion-k.txt",
+      "sha256": "ebf30d227e727af0cf149910269aaf21a1a63e39e1a454da1085d72c5e7f565b"
+    }
+  ],
+  "ofertas": [
+    {
+      "id": "J",
+      "potencia": {
+        "valor": 950,
+        "unidad": "kW",
+        "regimen": "COP"
+      },
+      "precio": {
+        "moneda": "USD",
+        "importe": "206400.00"
+      },
+      "entregaDias": 28,
+      "garantiaMeses": 12,
+      "fuente": {
+        "documento": "cotizacion-j.txt",
+        "linea": 1,
+        "texto": "J: 950 kW COP, USD 226.400, entrega 28 días, garantía 12 meses."
+      }
+    },
+    {
+      "id": "K",
+      "potencia": {
+        "valor": 950,
+        "unidad": "kW",
+        "regimen": "COP"
+      },
+      "precio": {
+        "moneda": "USD",
+        "importe": "245000.00"
+      },
+      "entregaDias": 28,
+      "garantiaMeses": 12,
+      "fuente": {
+        "documento": "cotizacion-k.txt",
+        "linea": 1,
+        "texto": "K: 950 kW COP, USD 245.000, entrega 28 días, garantía 12 meses."
+      }
+    }
+  ]
+}

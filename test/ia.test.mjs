@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import test from "node:test";
 import { generarArchivos, evaluar } from "../src/motor.mjs";
@@ -106,6 +107,7 @@ if (existsSync(new URL("../ejemplos/captura-gemma.json", import.meta.url))) {
     const captura = JSON.parse(contenido("captura-gemma.json"));
     const resultado = reproducirCaptura(captura.texto, caso, captura, "enunciado.txt");
     assert.equal(captura.texto, texto);
+    assert.deepEqual(resultado.documentoOriginal, { archivo: "enunciado.txt", sha256: createHash("sha256").update(texto).digest("hex") });
     assert.equal(resultado.recomendacion.oferta, "A");
     assert.deepEqual(resultado.consultas.map((c) => [c.oferta, c.preguntas.length]), [["B", 2], ["C", 1]]);
     assert.equal(resultado.modoRedaccion, "Gemma con preguntas verificadas");

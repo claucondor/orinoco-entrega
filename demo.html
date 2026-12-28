@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vFpC43IiDF3ZTKZq/4nVy8nI1qfJmkq5esPOwTCSWB0='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ktMyuCwfHoV5l7TFIZNm75y+NeJWS1BCnmpoP/87Cjo='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self'">
   <title>Orinoco · Revisión de cotizaciones</title>
   <style>:root {
   color-scheme: light;
@@ -333,7 +333,7 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
             <label for="compra-formato">Formato de las cotizaciones</label>
             <select id="compra-formato">
               <option value="texto">Texto con Gemma</option>
-              <option value="json">JSON con reglas</option>
+              <option value="json">Ejemplo JSON con reglas</option>
             </select>
           </div>
         </div>
@@ -359,8 +359,8 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
             </div>
             <div id="compra-json-panel" hidden>
               <label for="compra-json">Datos estructurados de las ofertas</label>
-              <textarea id="compra-json" spellcheck="false" aria-describedby="compra-json-ayuda"></textarea>
-              <p id="compra-json-ayuda">Edita la lista de ofertas con sus fuentes. Se procesa en el navegador.</p>
+              <textarea id="compra-json" spellcheck="false" aria-describedby="compra-json-ayuda" readonly></textarea>
+              <p id="compra-json-ayuda">Consulta los datos del ejemplo. Para analizar JSON externo, usa el CLI con sus documentos originales.</p>
             </div>
           </section>
         </div>
@@ -526,7 +526,7 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
 
     <aside class="herramientas-caso" aria-label="Herramientas del caso">
       <details class="entrada" id="entrada-avanzada">
-        <summary>Inspeccionar o editar el JSON del caso</summary>
+        <summary>Inspeccionar el JSON del caso</summary>
         <div class="entrada-acciones">
           <div class="configuracion">
             <label for="seleccionar-caso">Caso</label>
@@ -537,16 +537,13 @@ blockquote { margin: 4px 0; padding-left: 7px; border-left: 2px solid var(--bord
               <option value="variantes">Otro caso · plazo y garantía</option>
               <option value="solicitud" hidden>Solicitud ajustada</option>
               <option value="simulacion" hidden>Con aclaraciones</option>
-              <option value="personalizado" hidden>JSON personalizado</option>
             </select>
           </div>
-          <label class="boton archivo"><input type="file" id="archivo" accept=".json,application/json">Cargar JSON</label>
-          <button type="button" class="texto-boton" id="editar-entrada" aria-expanded="false" aria-controls="editor-entrada">Editar datos</button>
+          <button type="button" class="texto-boton" id="editar-entrada" aria-expanded="false" aria-controls="editor-entrada">Ver datos</button>
         </div>
         <div class="editor panel" id="editor-entrada" hidden>
           <label for="entrada-json">JSON de entrada</label>
-          <textarea id="entrada-json" spellcheck="false"></textarea>
-          <button class="primario" id="analizar" type="button">Evaluar este JSON</button>
+          <textarea id="entrada-json" spellcheck="false" readonly></textarea>
         </div>
       </details>
       <p id="error" class="aviso-error" role="alert" hidden></p>
@@ -595,7 +592,7 @@ function potencia(valor, campo) {
   return { valor: valor.valor ?? null, unidad: valor.unidad ?? null, regimen: valor.regimen ?? null };
 }
 
-function decimal(valor, campo, escala) {
+export function decimal(valor, campo, escala) {
   const formato = /^(\d{1,12})(?:\.(\d{1,6}))?$/;
   const partes = typeof valor === "string" ? formato.exec(valor) : null;
   exigir(partes && (partes[2]?.length ?? 0) <= escala, campo, `Usa una cadena decimal con hasta ${escala} decimales.`);
@@ -676,7 +673,7 @@ function evaluarPotencia(dato, requisito) {
   return ["cumple", "La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos."];
 }
 
-export function evaluar(caso) {
+export function evaluar(caso, { exigirComparacionCompleta = false, ofertasEnRevision = new Set(), coberturaPendiente = false } = {}) {
   objeto(caso, "Caso");
   objeto(caso.solicitud, "solicitud");
   const requisito = potencia(caso.solicitud.potencia, "solicitud.potencia");
@@ -780,23 +777,31 @@ export function evaluar(caso) {
       const preguntas = motivos.map((motivo) => preguntasPorMotivo[motivo](requisito));
       consultas.push({ oferta: oferta.id, motivos, preguntas, fuente: oferta.fuente });
     }
-    if (estadoOferta === "cumple" && centavos !== null && oferta.entregaDias !== null) {
+    if (estadoOferta === "cumple" && centavos !== null && oferta.entregaDias !== null && !ofertasEnRevision.has(oferta.id)) {
       comparar.push({ id: oferta.id, precio: centavos, entrega: oferta.entregaDias, fuente: oferta.fuente });
     }
     return { ...oferta, estadoPotencia, estadoOferta, motivoPotencia, precioUSD: centavos === null ? null : formatoUSD(centavos) };
   });
 
-  const mejor = comparar.find((candidata) => comparar.every((otra) => candidata === otra ||
+  const comparables = comparar.map(({ id }) => id);
+  const incompletas = exigirComparacionCompleta ? ofertas.filter((oferta) =>
+    !oferta.copiaDe && oferta.estadoOferta !== "no cumple" && !comparables.includes(oferta.id)) : [];
+  const mejorVerificada = comparar.find((candidata) => comparar.every((otra) => candidata === otra ||
     (candidata.precio <= otra.precio && candidata.entrega <= otra.entrega &&
       (candidata.precio < otra.precio || candidata.entrega < otra.entrega))));
-  const motivo = comparar.length === 0 ? "Aún no hay ofertas con potencia, precio en USD y plazo comparables."
+  const mejor = coberturaPendiente || incompletas.length ? null : mejorVerificada;
+  let motivo = comparar.length === 0 ? "Aún no hay ofertas con potencia, precio en USD y plazo comparables."
     : mejor ? (comparar.length === 1 ? "Es la única oferta comparable con los datos disponibles."
       : "Iguala o mejora precio y plazo de cada oferta comparable, con ventaja en al menos uno de ambos.")
     : "Hay un empate o un intercambio entre precio y plazo. Hace falta un criterio de compra adicional.";
+  if (incompletas.length) motivo = `Comparación pendiente. Faltan datos verificables en ${incompletas.map(({ id }) => id).join(", ")}.`;
+  if (coberturaPendiente) motivo = "Comparación pendiente. Falta verificar la cobertura de los documentos u ofertas del lote.";
   const diferencias = mejor ? comparar.filter((otra) => otra !== mejor).map((otra) => ({
     frenteA: otra.id, ahorroUSD: formatoUSD(otra.precio - mejor.precio), diasMenos: otra.entrega - mejor.entrega,
   })) : [];
-  const recomendacion = { oferta: mejor?.id ?? null, motivo, comparables: comparar.map(({ id }) => id), diferencias };
+  const recomendacion = { oferta: mejor?.id ?? null, motivo, comparables, diferencias,
+    ...(exigirComparacionCompleta && { mejorVerificada: mejorVerificada?.id ?? null }),
+  };
   decisiones.push({
     oferta: mejor?.id ?? null, regla: "comparación comercial", estado: mejor ? "provisional" : "sin recomendación",
     motivo, fuentes: [citaSolicitud, ...comparar.map(({ fuente: cita }) => cita)],
@@ -826,6 +831,8 @@ export function textoConsulta(consulta) {
 
 export function generarArchivos(resultado) {
   const { solicitud, ofertas, decisiones, consultas, pendientesComprador = [], recomendacion } = resultado;
+  const liderVerificado = recomendacion.oferta === null && recomendacion.mejorVerificada
+    ? ofertas.find(({ id }) => id === recomendacion.mejorVerificada) : null;
   const filas = ofertas.map((oferta) => [
     oferta.id,
     oferta.copiaDe ? `Copia de ${oferta.copiaDe}` : textoPotencia(oferta.potencia),
@@ -849,6 +856,7 @@ export function generarArchivos(resultado) {
     recomendacion.oferta ? `Recomendación provisional. Oferta ${recomendacion.oferta}.` : "Sin recomendación automática.",
     recomendacion.motivo,
     `Ofertas comparables. ${recomendacion.comparables.join(", ") || "Ninguna"}.`,
+    ...(liderVerificado ? [`Mejor oferta verificada. ${liderVerificado.id} (USD ${liderVerificado.precioUSD}).`] : []),
     ...recomendacion.diferencias.map((diferencia) =>
       `Frente a ${diferencia.frenteA}, la diferencia es USD ${diferencia.ahorroUSD} de ahorro y ${diferencia.diasMenos} días menos de entrega.`),
     ...(pendientesComprador.length ? ["", "## Pendientes de compras", "", ...pendientesComprador.map((tarea) => `- ${tarea}`)] : []),
@@ -944,7 +952,7 @@ export function configurarCompra({ potenciaMinima, plazoMaxDias, garantiaMinMese
 }
 
 function iniciarPagina(motor, ejemplos, captura) {
-  const { crearCasoSimulado, configurarCompra, evaluar, leerCaso, referencia, textoConsulta, textoPotencia, MAX_BYTES } = motor;
+  const { crearCasoSimulado, configurarCompra, evaluar, leerCaso, referencia, textoConsulta, textoPotencia } = motor;
   const porId = (id) => document.getElementById(id);
   const editor = porId("entrada-json");
   const selector = porId("seleccionar-caso");
@@ -953,7 +961,6 @@ function iniciarPagina(motor, ejemplos, captura) {
   const original = ejemplos.orinoco;
   let entradaActiva = null;
   let evidenciaActiva = null;
-  let datosPersonalizados = "";
   let datosSolicitud = "";
   let corridaEnVivo = null;
   let corridaBaseActiva = null;
@@ -1347,12 +1354,6 @@ function iniciarPagina(motor, ejemplos, captura) {
     }
   }
 
-  function personalizar(texto) {
-    datosPersonalizados = texto;
-    selector.querySelector('option[value="personalizado"]').hidden = false;
-    selector.value = "personalizado";
-    return cargar(texto);
-  }
   function mostrarEditor(abierto) {
     porId("editor-entrada").hidden = !abierto;
     porId("editar-entrada").setAttribute("aria-expanded", String(abierto));
@@ -1363,31 +1364,9 @@ function iniciarPagina(motor, ejemplos, captura) {
     mostrarEditor(false);
     if (selector.value === "gemma") mostrarCaptura();
     else if (selector.value === "en-vivo") mostrarCaptura(corridaEnVivo);
-    else if (selector.value === "personalizado") cargar(datosPersonalizados);
     else if (selector.value === "solicitud") cargar(datosSolicitud);
     else if (selector.value === "simulacion") cargar(datosSimulados);
     else cargar(JSON.stringify(ejemplos[selector.value], null, 2));
-  });
-  porId("archivo").addEventListener("change", async (evento) => {
-    const archivo = evento.target.files[0];
-    if (!archivo) return;
-    try {
-      if (archivo.size > MAX_BYTES) throw new Error("El archivo supera 128 KiB.");
-      if (personalizar(await archivo.text())) {
-        mostrarEditor(false);
-        irASeccion("comparacion", "titulo-comparacion");
-      }
-    } catch (error) {
-      informarError(error);
-    } finally {
-      evento.target.value = "";
-    }
-  });
-  porId("analizar").addEventListener("click", () => {
-    if (personalizar(editor.value)) {
-      mostrarEditor(false);
-      irASeccion("comparacion", "titulo-comparacion");
-    }
   });
   function mostrarCaptura(corrida = captura) {
     corridaBaseActiva = corrida;
@@ -1468,9 +1447,9 @@ function iniciarPagina(motor, ejemplos, captura) {
     const json = formatoCompra.value === "json";
     porId("compra-json-panel").hidden = !json;
     porId("compra-texto-panel").hidden = json;
-    archivoCompra.accept = json ? ".json,application/json" : ".txt,text/plain";
+    archivoCompra.closest("label").hidden = json;
     porId("compra-modo").textContent = json
-      ? "Los campos se comparan con reglas en el navegador."
+      ? "Compara los ejemplos de la demo. El CLI verifica el JSON externo contra sus originales."
       : "El caso original reutiliza su captura. Un caso editado consulta a Gemma en RunPod.";
     errorCompra.hidden = true;
   }
@@ -1482,26 +1461,24 @@ function iniciarPagina(motor, ejemplos, captura) {
     actualizarFormato();
     avisoEdicion.hidden = false;
   });
-  for (const input of [textoCompra, jsonCompra, ...Object.values(camposCompra)]) {
+  for (const input of [textoCompra, ...Object.values(camposCompra)]) {
     input.addEventListener("input", () => {
-      ejemploCompra.value = "propio";
+      if (input === textoCompra) ejemploCompra.value = "propio";
       avisoEdicion.hidden = false;
     });
   }
   archivoCompra.addEventListener("change", async () => {
     const archivo = archivoCompra.files[0];
     if (!archivo) return;
-    const json = formatoCompra.value === "json";
     try {
-      if (archivo.size > (json ? MAX_BYTES : 48_000)) throw new Error("El archivo supera el límite del formato.");
+      if (archivo.size > 48_000) throw new Error("El archivo supera el límite del formato.");
       const contenido = await archivo.text();
-      if (!json && contenido.length > 12000) throw new Error("Ingresa hasta 12.000 caracteres de cotizaciones.");
-      const destino = json ? jsonCompra : textoCompra;
-      destino.value = contenido;
+      if (contenido.length > 12000) throw new Error("Ingresa hasta 12.000 caracteres de cotizaciones.");
+      textoCompra.value = contenido;
       ejemploCompra.value = "propio";
       avisoEdicion.hidden = false;
       errorCompra.hidden = true;
-      destino.focus();
+      textoCompra.focus();
     } catch (error) {
       errorCompra.textContent = error.message;
       errorCompra.hidden = false;
@@ -1532,8 +1509,9 @@ function iniciarPagina(motor, ejemplos, captura) {
     try {
       const configuracion = configurarCompra(requisitos);
       if (formatoCompra.value === "json") {
-        const ofertas = leerCaso(jsonCompra.value);
-        const entrada = { ...configuracion, ofertas };
+        const ejemplo = ejemplos[ejemploCompra.value];
+        if (!ejemplo) throw new Error("Selecciona un ejemplo de la demo o verifica el JSON externo con el CLI y sus originales.");
+        const entrada = { ...configuracion, ofertas: ejemplo.ofertas };
         const resultado = evaluar(entrada);
         datosSolicitud = JSON.stringify(entrada, null, 2);
         selector.querySelector('option[value="solicitud"]').hidden = false;
@@ -1665,7 +1643,7 @@ function iniciarPagina(motor, ejemplos, captura) {
   }
 }
 
-iniciarPagina({ crearCasoSimulado, configurarCompra, evaluar, leerCaso, referencia, textoConsulta, textoPotencia, MAX_BYTES }, {"orinoco":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"fuente":{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}},"cambiosAUSD":{"EUR":{"tasa":"1.10","fuente":{"archivo":"enunciado.txt","linea":6,"texto":"Cambio ficticio: 1 EUR = 1,10 USD."}}},"ofertas":[{"id":"A","potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"185000.00"},"entregaDias":21,"garantiaMeses":12,"fuente":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."}},{"id":"B","potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"160000.00"},"entregaDias":14,"garantiaMeses":null,"fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."}},{"id":"C","potencia":{"valor":1250,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"EUR","importe":"170000.00"},"entregaDias":35,"garantiaMeses":null,"fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."}},{"id":"A2","copiaDe":"A","fuente":{"archivo":"enunciado.txt","linea":5,"texto":"A2: copia exacta de A."}}]},"variantes":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"plazoMaxDias":20,"garantiaMinMeses":12,"fuente":{"archivo":"variantes.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP, entrega máxima 20 días y garantía mínima 12 meses."}},"cambiosAUSD":{},"ofertas":[{"id":"D","potencia":{"valor":1199,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"140000.00"},"entregaDias":10,"garantiaMeses":12,"fuente":{"archivo":"variantes.txt","linea":2,"texto":"D: 1.199 kW COP, USD 140.000, entrega 10 días, garantía 12 meses."}},{"id":"E","potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"190000.00"},"entregaDias":20,"garantiaMeses":18,"fuente":{"archivo":"variantes.txt","linea":3,"texto":"E: 1.200 kW COP, USD 190.000, entrega 20 días, garantía 18 meses."}},{"id":"F","potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"155000.00"},"entregaDias":15,"garantiaMeses":null,"fuente":{"archivo":"variantes.txt","linea":4,"texto":"F: 1.500 kVA PRP, USD 155.000, entrega 15 días, garantía no indicada."}}]}}, {"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP.\nA: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses.\nB: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada.\nC: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada.\nA2: copia exacta de A.\nCambio ficticio: 1 EUR = 1,10 USD.\n","extraccion":{"ofertas":[{"copia":{"cita":"copia exacta de A.","linea":5},"entrega":{"cita":"entrega 21 días","linea":2},"garantia":{"cita":"garantía 12 meses","linea":2},"id":"A","potencia":{"cita":"1.200 kW COP","linea":2},"precio":{"cita":"USD 185.000","linea":2}},{"copia":null,"entrega":{"cita":"entrega 14 días","linea":3},"garantia":null,"id":"B","potencia":{"cita":"1.500 kVA PRP","linea":3},"precio":{"cita":"USD 160.000","linea":3}},{"copia":null,"entrega":{"cita":"entrega 35 días","linea":4},"garantia":null,"id":"C","potencia":{"cita":"1.250 kW COP","linea":4},"precio":{"cita":"EUR 170.000","linea":4}},{"copia":{"cita":"copia exacta de A.","linea":5},"entrega":null,"garantia":null,"id":"A2","potencia":null,"precio":null}]},"redaccion":{"borradores":[{"cierre":"Agradecemos su pronta respuesta para continuar con el análisis.","introduccion":"Agradecemos su propuesta; para continuar con la evaluación requerimos confirmación sobre estos aspectos:","oferta":"B","saludo":"Estimados:"},{"cierre":"Quedamos atentos a sus comentarios. Saludos cordiales.","introduccion":"En relación con la cotización recibida, solicitamos precisar los siguientes puntos:","oferta":"C","saludo":"Estimados:"}]},"entrada":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"fuente":{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}},"cambiosAUSD":{"EUR":{"tasa":"1.10","fuente":{"archivo":"enunciado.txt","linea":6,"texto":"Cambio ficticio: 1 EUR = 1,10 USD."}}},"ofertas":[{"id":"A","fuente":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":2,"texto":"1.200 kW COP"},"precio":{"archivo":"enunciado.txt","linea":2,"texto":"USD 185.000"},"entrega":{"archivo":"enunciado.txt","linea":2,"texto":"entrega 21 días"},"garantia":{"archivo":"enunciado.txt","linea":2,"texto":"garantía 12 meses"}},"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"185000"},"entregaDias":21,"garantiaMeses":12},{"id":"B","fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."},"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":3,"texto":"1.500 kVA PRP"},"precio":{"archivo":"enunciado.txt","linea":3,"texto":"USD 160.000"},"entrega":{"archivo":"enunciado.txt","linea":3,"texto":"entrega 14 días"}},"potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"160000"},"entregaDias":14,"garantiaMeses":null},{"id":"C","fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."},"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":4,"texto":"1.250 kW COP"},"precio":{"archivo":"enunciado.txt","linea":4,"texto":"EUR 170.000"},"entrega":{"archivo":"enunciado.txt","linea":4,"texto":"entrega 35 días"}},"potencia":{"valor":1250,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"EUR","importe":"170000"},"entregaDias":35,"garantiaMeses":null},{"id":"A2","copiaDe":"A","fuente":{"archivo":"enunciado.txt","linea":5,"texto":"copia exacta de A."}}]},"resultado":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"fuente":{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."},"plazoMaxDias":null,"garantiaMinMeses":null},"ofertas":[{"id":"A","fuente":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"185000"},"entregaDias":21,"garantiaMeses":12,"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":2,"texto":"1.200 kW COP"},"precio":{"archivo":"enunciado.txt","linea":2,"texto":"USD 185.000"},"entrega":{"archivo":"enunciado.txt","linea":2,"texto":"entrega 21 días"},"garantia":{"archivo":"enunciado.txt","linea":2,"texto":"garantía 12 meses"}},"estadoPotencia":"cumple","estadoOferta":"cumple","motivoPotencia":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","precioUSD":"185000.00"},{"id":"B","fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."},"potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"160000"},"entregaDias":14,"garantiaMeses":null,"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":3,"texto":"1.500 kVA PRP"},"precio":{"archivo":"enunciado.txt","linea":3,"texto":"USD 160.000"},"entrega":{"archivo":"enunciado.txt","linea":3,"texto":"entrega 14 días"}},"estadoPotencia":"pendiente","estadoOferta":"pendiente","motivoPotencia":"La oferta declara 1500 kVA PRP y la solicitud exige 1200 kW COP.","precioUSD":"160000.00"},{"id":"C","fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."},"potencia":{"valor":1250,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"EUR","importe":"170000"},"entregaDias":35,"garantiaMeses":null,"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":4,"texto":"1.250 kW COP"},"precio":{"archivo":"enunciado.txt","linea":4,"texto":"EUR 170.000"},"entrega":{"archivo":"enunciado.txt","linea":4,"texto":"entrega 35 días"}},"estadoPotencia":"cumple","estadoOferta":"cumple","motivoPotencia":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","precioUSD":"187000.00"},{"id":"A2","copiaDe":"A","fuente":{"archivo":"enunciado.txt","linea":5,"texto":"copia exacta de A."},"estadoPotencia":"duplicada","fuenteOriginal":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},"precioUSD":null}],"decisiones":[{"oferta":"A","regla":"potencia","estado":"cumple","motivo":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"1.200 kW COP"},{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}]},{"oferta":"A","regla":"precio","estado":"en USD","motivo":"Se conserva el importe en su moneda original.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"USD 185.000"}]},{"oferta":"A","regla":"entrega","estado":"informada","motivo":"Entrega declarada en 21 días.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"entrega 21 días"}]},{"oferta":"A","regla":"garantía","estado":"informada","motivo":"Garantía declarada de 12 meses.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"garantía 12 meses"}]},{"oferta":"B","regla":"potencia","estado":"pendiente","motivo":"La oferta declara 1500 kVA PRP y la solicitud exige 1200 kW COP.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"1.500 kVA PRP"},{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}]},{"oferta":"B","regla":"precio","estado":"en USD","motivo":"Se conserva el importe en su moneda original.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"USD 160.000"}]},{"oferta":"B","regla":"entrega","estado":"informada","motivo":"Entrega declarada en 14 días.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"entrega 14 días"}]},{"oferta":"B","regla":"garantía","estado":"pendiente","motivo":"La garantía no está indicada.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."}]},{"oferta":"C","regla":"potencia","estado":"cumple","motivo":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"1.250 kW COP"},{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}]},{"oferta":"C","regla":"precio","estado":"convertido","motivo":"170000 EUR × 1.10 = 187000.00 USD.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"EUR 170.000"},{"archivo":"enunciado.txt","linea":6,"texto":"Cambio ficticio: 1 EUR = 1,10 USD."}]},{"oferta":"C","regla":"entrega","estado":"informada","motivo":"Entrega declarada en 35 días.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"entrega 35 días"}]},{"oferta":"C","regla":"garantía","estado":"pendiente","motivo":"La garantía no está indicada.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."}]},{"oferta":"A2","regla":"duplicado","estado":"excluida","motivo":"La fuente identifica una copia de A.","fuentes":[{"archivo":"enunciado.txt","linea":5,"texto":"copia exacta de A."},{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."}]},{"oferta":"A","regla":"comparación comercial","estado":"provisional","motivo":"Iguala o mejora precio y plazo de cada oferta comparable, con ventaja en al menos uno de ambos.","fuentes":[{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."},{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."}]},{"oferta":"A","motivo":"La línea citada está fuera del bloque de esta oferta.","regla":"evidencia de copia","estado":"pendiente","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."}]}],"consultas":[{"oferta":"B","motivos":["potencia","garantia"],"preguntas":["¿Podrían compartir la ficha del fabricante con la potencia nominal COP en kW del equipo ofertado?","¿Podrían confirmar la duración de la garantía y qué cubre?"],"fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."},"redaccion":{"saludo":"Estimados:","introduccion":"Agradecemos su propuesta; para continuar con la evaluación requerimos confirmación sobre estos aspectos:","cierre":"Agradecemos su pronta respuesta para continuar con el análisis."}},{"oferta":"C","motivos":["garantia"],"preguntas":["¿Podrían confirmar la duración de la garantía y qué cubre?"],"fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."},"redaccion":{"saludo":"Estimados:","introduccion":"En relación con la cotización recibida, solicitamos precisar los siguientes puntos:","cierre":"Quedamos atentos a sus comentarios. Saludos cordiales."}}],"pendientesComprador":[],"recomendacion":{"oferta":"A","motivo":"Iguala o mejora precio y plazo de cada oferta comparable, con ventaja en al menos uno de ambos.","comparables":["A","C"],"diferencias":[{"frenteA":"C","ahorroUSD":"2000.00","diasMenos":14}]},"extraccion":[{"oferta":"A","campo":"copia","estado":"pendiente","motivo":"La línea citada está fuera del bloque de esta oferta."}],"modoRedaccion":"Gemma con preguntas verificadas"}});
+iniciarPagina({ crearCasoSimulado, configurarCompra, evaluar, leerCaso, referencia, textoConsulta, textoPotencia, MAX_BYTES }, {"orinoco":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"fuente":{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}},"cambiosAUSD":{"EUR":{"tasa":"1.10","fuente":{"archivo":"enunciado.txt","linea":6,"texto":"Cambio ficticio: 1 EUR = 1,10 USD."}}},"ofertas":[{"id":"A","potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"185000.00"},"entregaDias":21,"garantiaMeses":12,"fuente":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."}},{"id":"B","potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"160000.00"},"entregaDias":14,"garantiaMeses":null,"fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."}},{"id":"C","potencia":{"valor":1250,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"EUR","importe":"170000.00"},"entregaDias":35,"garantiaMeses":null,"fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."}},{"id":"A2","copiaDe":"A","fuente":{"archivo":"enunciado.txt","linea":5,"texto":"A2: copia exacta de A."}}]},"variantes":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"plazoMaxDias":20,"garantiaMinMeses":12,"fuente":{"archivo":"variantes.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP, entrega máxima 20 días y garantía mínima 12 meses."}},"cambiosAUSD":{},"ofertas":[{"id":"D","potencia":{"valor":1199,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"140000.00"},"entregaDias":10,"garantiaMeses":12,"fuente":{"archivo":"variantes.txt","linea":2,"texto":"D: 1.199 kW COP, USD 140.000, entrega 10 días, garantía 12 meses."}},{"id":"E","potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"190000.00"},"entregaDias":20,"garantiaMeses":18,"fuente":{"archivo":"variantes.txt","linea":3,"texto":"E: 1.200 kW COP, USD 190.000, entrega 20 días, garantía 18 meses."}},{"id":"F","potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"155000.00"},"entregaDias":15,"garantiaMeses":null,"fuente":{"archivo":"variantes.txt","linea":4,"texto":"F: 1.500 kVA PRP, USD 155.000, entrega 15 días, garantía no indicada."}}]}}, {"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP.\nA: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses.\nB: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada.\nC: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada.\nA2: copia exacta de A.\nCambio ficticio: 1 EUR = 1,10 USD.\n","extraccion":{"ofertas":[{"copia":{"cita":"copia exacta de A.","linea":5},"entrega":{"cita":"entrega 21 días","linea":2},"garantia":{"cita":"garantía 12 meses","linea":2},"id":"A","potencia":{"cita":"1.200 kW COP","linea":2},"precio":{"cita":"USD 185.000","linea":2}},{"copia":null,"entrega":{"cita":"entrega 14 días","linea":3},"garantia":null,"id":"B","potencia":{"cita":"1.500 kVA PRP","linea":3},"precio":{"cita":"USD 160.000","linea":3}},{"copia":null,"entrega":{"cita":"entrega 35 días","linea":4},"garantia":null,"id":"C","potencia":{"cita":"1.250 kW COP","linea":4},"precio":{"cita":"EUR 170.000","linea":4}},{"copia":{"cita":"copia exacta de A.","linea":5},"entrega":null,"garantia":null,"id":"A2","potencia":null,"precio":null}]},"redaccion":{"borradores":[{"cierre":"Agradecemos su pronta respuesta para continuar con el análisis.","introduccion":"Agradecemos su propuesta; para continuar con la evaluación requerimos confirmación sobre estos aspectos:","oferta":"B","saludo":"Estimados:"},{"cierre":"Quedamos atentos a sus comentarios. Saludos cordiales.","introduccion":"En relación con la cotización recibida, solicitamos precisar los siguientes puntos:","oferta":"C","saludo":"Estimados:"}]},"entrada":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"fuente":{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}},"cambiosAUSD":{"EUR":{"tasa":"1.10","fuente":{"archivo":"enunciado.txt","linea":6,"texto":"Cambio ficticio: 1 EUR = 1,10 USD."}}},"ofertas":[{"id":"A","fuente":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":2,"texto":"1.200 kW COP"},"precio":{"archivo":"enunciado.txt","linea":2,"texto":"USD 185.000"},"entrega":{"archivo":"enunciado.txt","linea":2,"texto":"entrega 21 días"},"garantia":{"archivo":"enunciado.txt","linea":2,"texto":"garantía 12 meses"}},"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"185000"},"entregaDias":21,"garantiaMeses":12},{"id":"B","fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."},"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":3,"texto":"1.500 kVA PRP"},"precio":{"archivo":"enunciado.txt","linea":3,"texto":"USD 160.000"},"entrega":{"archivo":"enunciado.txt","linea":3,"texto":"entrega 14 días"}},"potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"160000"},"entregaDias":14,"garantiaMeses":null},{"id":"C","fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."},"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":4,"texto":"1.250 kW COP"},"precio":{"archivo":"enunciado.txt","linea":4,"texto":"EUR 170.000"},"entrega":{"archivo":"enunciado.txt","linea":4,"texto":"entrega 35 días"}},"potencia":{"valor":1250,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"EUR","importe":"170000"},"entregaDias":35,"garantiaMeses":null},{"id":"A2","copiaDe":"A","fuente":{"archivo":"enunciado.txt","linea":5,"texto":"copia exacta de A."}}]},"resultado":{"solicitud":{"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"fuente":{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."},"plazoMaxDias":null,"garantiaMinMeses":null},"ofertas":[{"id":"A","fuente":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},"potencia":{"valor":1200,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"USD","importe":"185000"},"entregaDias":21,"garantiaMeses":12,"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":2,"texto":"1.200 kW COP"},"precio":{"archivo":"enunciado.txt","linea":2,"texto":"USD 185.000"},"entrega":{"archivo":"enunciado.txt","linea":2,"texto":"entrega 21 días"},"garantia":{"archivo":"enunciado.txt","linea":2,"texto":"garantía 12 meses"}},"estadoPotencia":"cumple","estadoOferta":"cumple","motivoPotencia":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","precioUSD":"185000.00"},{"id":"B","fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."},"potencia":{"valor":1500,"unidad":"kVA","regimen":"PRP"},"precio":{"moneda":"USD","importe":"160000"},"entregaDias":14,"garantiaMeses":null,"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":3,"texto":"1.500 kVA PRP"},"precio":{"archivo":"enunciado.txt","linea":3,"texto":"USD 160.000"},"entrega":{"archivo":"enunciado.txt","linea":3,"texto":"entrega 14 días"}},"estadoPotencia":"pendiente","estadoOferta":"pendiente","motivoPotencia":"La oferta declara 1500 kVA PRP y la solicitud exige 1200 kW COP.","precioUSD":"160000.00"},{"id":"C","fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."},"potencia":{"valor":1250,"unidad":"kW","regimen":"COP"},"precio":{"moneda":"EUR","importe":"170000"},"entregaDias":35,"garantiaMeses":null,"fuentesCampos":{"potencia":{"archivo":"enunciado.txt","linea":4,"texto":"1.250 kW COP"},"precio":{"archivo":"enunciado.txt","linea":4,"texto":"EUR 170.000"},"entrega":{"archivo":"enunciado.txt","linea":4,"texto":"entrega 35 días"}},"estadoPotencia":"cumple","estadoOferta":"cumple","motivoPotencia":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","precioUSD":"187000.00"},{"id":"A2","copiaDe":"A","fuente":{"archivo":"enunciado.txt","linea":5,"texto":"copia exacta de A."},"estadoPotencia":"duplicada","fuenteOriginal":{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},"precioUSD":null}],"decisiones":[{"oferta":"A","regla":"potencia","estado":"cumple","motivo":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"1.200 kW COP"},{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}]},{"oferta":"A","regla":"precio","estado":"en USD","motivo":"Se conserva el importe en su moneda original.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"USD 185.000"}]},{"oferta":"A","regla":"entrega","estado":"informada","motivo":"Entrega declarada en 21 días.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"entrega 21 días"}]},{"oferta":"A","regla":"garantía","estado":"informada","motivo":"Garantía declarada de 12 meses.","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"garantía 12 meses"}]},{"oferta":"B","regla":"potencia","estado":"pendiente","motivo":"La oferta declara 1500 kVA PRP y la solicitud exige 1200 kW COP.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"1.500 kVA PRP"},{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}]},{"oferta":"B","regla":"precio","estado":"en USD","motivo":"Se conserva el importe en su moneda original.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"USD 160.000"}]},{"oferta":"B","regla":"entrega","estado":"informada","motivo":"Entrega declarada en 14 días.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"entrega 14 días"}]},{"oferta":"B","regla":"garantía","estado":"pendiente","motivo":"La garantía no está indicada.","fuentes":[{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."}]},{"oferta":"C","regla":"potencia","estado":"cumple","motivo":"La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"1.250 kW COP"},{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."}]},{"oferta":"C","regla":"precio","estado":"convertido","motivo":"170000 EUR × 1.10 = 187000.00 USD.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"EUR 170.000"},{"archivo":"enunciado.txt","linea":6,"texto":"Cambio ficticio: 1 EUR = 1,10 USD."}]},{"oferta":"C","regla":"entrega","estado":"informada","motivo":"Entrega declarada en 35 días.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"entrega 35 días"}]},{"oferta":"C","regla":"garantía","estado":"pendiente","motivo":"La garantía no está indicada.","fuentes":[{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."}]},{"oferta":"A2","regla":"duplicado","estado":"excluida","motivo":"La fuente identifica una copia de A.","fuentes":[{"archivo":"enunciado.txt","linea":5,"texto":"copia exacta de A."},{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."}]},{"oferta":"A","regla":"comparación comercial","estado":"provisional","motivo":"Iguala o mejora precio y plazo de cada oferta comparable, con ventaja en al menos uno de ambos.","fuentes":[{"archivo":"enunciado.txt","linea":1,"texto":"Solicitud ficticia: generador de al menos 1.200 kW COP."},{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."},{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."}]},{"oferta":"A","motivo":"La línea citada está fuera del bloque de esta oferta.","regla":"evidencia de copia","estado":"pendiente","fuentes":[{"archivo":"enunciado.txt","linea":2,"texto":"A: 1.200 kW COP, USD 185.000, entrega 21 días, garantía 12 meses."}]}],"consultas":[{"oferta":"B","motivos":["potencia","garantia"],"preguntas":["¿Podrían compartir la ficha del fabricante con la potencia nominal COP en kW del equipo ofertado?","¿Podrían confirmar la duración de la garantía y qué cubre?"],"fuente":{"archivo":"enunciado.txt","linea":3,"texto":"B: 1.500 kVA PRP, USD 160.000, entrega 14 días, garantía no indicada."},"redaccion":{"saludo":"Estimados:","introduccion":"Agradecemos su propuesta; para continuar con la evaluación requerimos confirmación sobre estos aspectos:","cierre":"Agradecemos su pronta respuesta para continuar con el análisis."}},{"oferta":"C","motivos":["garantia"],"preguntas":["¿Podrían confirmar la duración de la garantía y qué cubre?"],"fuente":{"archivo":"enunciado.txt","linea":4,"texto":"C: 1.250 kW COP, EUR 170.000, entrega 35 días, garantía no indicada."},"redaccion":{"saludo":"Estimados:","introduccion":"En relación con la cotización recibida, solicitamos precisar los siguientes puntos:","cierre":"Quedamos atentos a sus comentarios. Saludos cordiales."}}],"pendientesComprador":[],"recomendacion":{"oferta":"A","motivo":"Iguala o mejora precio y plazo de cada oferta comparable, con ventaja en al menos uno de ambos.","comparables":["A","C"],"diferencias":[{"frenteA":"C","ahorroUSD":"2000.00","diasMenos":14}]},"documentoOriginal":{"archivo":"enunciado.txt","sha256":"72c3600a2c9e84698eb83e6366047b8213b01ae9fb4c12f254f4b380f951e607"},"extraccion":[{"oferta":"A","campo":"copia","estado":"pendiente","motivo":"La línea citada está fuera del bloque de esta oferta."}],"modoRedaccion":"Gemma con preguntas verificadas"}});
 </script>
 </body>
 </html>

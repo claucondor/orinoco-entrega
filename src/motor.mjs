@@ -40,7 +40,7 @@ function potencia(valor, campo) {
   return { valor: valor.valor ?? null, unidad: valor.unidad ?? null, regimen: valor.regimen ?? null };
 }
 
-function decimal(valor, campo, escala) {
+export function decimal(valor, campo, escala) {
   const formato = /^(\d{1,12})(?:\.(\d{1,6}))?$/;
   const partes = typeof valor === "string" ? formato.exec(valor) : null;
   exigir(partes && (partes[2]?.length ?? 0) <= escala, campo, `Usa una cadena decimal con hasta ${escala} decimales.`);
@@ -121,7 +121,7 @@ function evaluarPotencia(dato, requisito) {
   return ["cumple", "La potencia declarada alcanza el mínimo en la unidad y el régimen requeridos."];
 }
 
-export function evaluar(caso) {
+export function evaluar(caso, { exigirComparacionCompleta = false, ofertasEnRevision = new Set(), coberturaPendiente = false } = {}) {
   objeto(caso, "Caso");
   objeto(caso.solicitud, "solicitud");
   const requisito = potencia(caso.solicitud.potencia, "solicitud.potencia");
@@ -225,23 +225,31 @@ export function evaluar(caso) {
       const preguntas = motivos.map((motivo) => preguntasPorMotivo[motivo](requisito));
       consultas.push({ oferta: oferta.id, motivos, preguntas, fuente: oferta.fuente });
     }
-    if (estadoOferta === "cumple" && centavos !== null && oferta.entregaDias !== null) {
+    if (estadoOferta === "cumple" && centavos !== null && oferta.entregaDias !== null && !ofertasEnRevision.has(oferta.id)) {
       comparar.push({ id: oferta.id, precio: centavos, entrega: oferta.entregaDias, fuente: oferta.fuente });
     }
     return { ...oferta, estadoPotencia, estadoOferta, motivoPotencia, precioUSD: centavos === null ? null : formatoUSD(centavos) };
   });
 
-  const mejor = comparar.find((candidata) => comparar.every((otra) => candidata === otra ||
+  const comparables = comparar.map(({ id }) => id);
+  const incompletas = exigirComparacionCompleta ? ofertas.filter((oferta) =>
+    !oferta.copiaDe && oferta.estadoOferta !== "no cumple" && !comparables.includes(oferta.id)) : [];
+  const mejorVerificada = comparar.find((candidata) => comparar.every((otra) => candidata === otra ||
     (candidata.precio <= otra.precio && candidata.entrega <= otra.entrega &&
       (candidata.precio < otra.precio || candidata.entrega < otra.entrega))));
-  const motivo = comparar.length === 0 ? "Aún no hay ofertas con potencia, precio en USD y plazo comparables."
+  const mejor = coberturaPendiente || incompletas.length ? null : mejorVerificada;
+  let motivo = comparar.length === 0 ? "Aún no hay ofertas con potencia, precio en USD y plazo comparables."
     : mejor ? (comparar.length === 1 ? "Es la única oferta comparable con los datos disponibles."
       : "Iguala o mejora precio y plazo de cada oferta comparable, con ventaja en al menos uno de ambos.")
     : "Hay un empate o un intercambio entre precio y plazo. Hace falta un criterio de compra adicional.";
+  if (incompletas.length) motivo = `Comparación pendiente. Faltan datos verificables en ${incompletas.map(({ id }) => id).join(", ")}.`;
+  if (coberturaPendiente) motivo = "Comparación pendiente. Falta verificar la cobertura de los documentos u ofertas del lote.";
   const diferencias = mejor ? comparar.filter((otra) => otra !== mejor).map((otra) => ({
     frenteA: otra.id, ahorroUSD: formatoUSD(otra.precio - mejor.precio), diasMenos: otra.entrega - mejor.entrega,
   })) : [];
-  const recomendacion = { oferta: mejor?.id ?? null, motivo, comparables: comparar.map(({ id }) => id), diferencias };
+  const recomendacion = { oferta: mejor?.id ?? null, motivo, comparables, diferencias,
+    ...(exigirComparacionCompleta && { mejorVerificada: mejorVerificada?.id ?? null }),
+  };
   decisiones.push({
     oferta: mejor?.id ?? null, regla: "comparación comercial", estado: mejor ? "provisional" : "sin recomendación",
     motivo, fuentes: [citaSolicitud, ...comparar.map(({ fuente: cita }) => cita)],
@@ -271,6 +279,8 @@ export function textoConsulta(consulta) {
 
 export function generarArchivos(resultado) {
   const { solicitud, ofertas, decisiones, consultas, pendientesComprador = [], recomendacion } = resultado;
+  const liderVerificado = recomendacion.oferta === null && recomendacion.mejorVerificada
+    ? ofertas.find(({ id }) => id === recomendacion.mejorVerificada) : null;
   const filas = ofertas.map((oferta) => [
     oferta.id,
     oferta.copiaDe ? `Copia de ${oferta.copiaDe}` : textoPotencia(oferta.potencia),
@@ -294,6 +304,7 @@ export function generarArchivos(resultado) {
     recomendacion.oferta ? `Recomendación provisional. Oferta ${recomendacion.oferta}.` : "Sin recomendación automática.",
     recomendacion.motivo,
     `Ofertas comparables. ${recomendacion.comparables.join(", ") || "Ninguna"}.`,
+    ...(liderVerificado ? [`Mejor oferta verificada. ${liderVerificado.id} (USD ${liderVerificado.precioUSD}).`] : []),
     ...recomendacion.diferencias.map((diferencia) =>
       `Frente a ${diferencia.frenteA}, la diferencia es USD ${diferencia.ahorroUSD} de ahorro y ${diferencia.diasMenos} días menos de entrega.`),
     ...(pendientesComprador.length ? ["", "## Pendientes de compras", "", ...pendientesComprador.map((tarea) => `- ${tarea}`)] : []),

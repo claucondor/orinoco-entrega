@@ -1,0 +1,14 @@
+{
+  "solicitud": {
+    "potencia": {
+      "valor": 950,
+      "unidad": "kW",
+      "regimen": "COP"
+    },
+    "fuente": {
+      "archivo": "solicitud.txt",
+      "linea": 1,
+      "texto": "Solicitud: generador de al menos 950 kW COP."
+    }
+  }
+}

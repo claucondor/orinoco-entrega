@@ -48,7 +48,7 @@
             <label for="compra-formato">Formato de las cotizaciones</label>
             <select id="compra-formato">
               <option value="texto">Texto con Gemma</option>
-              <option value="json">JSON con reglas</option>
+              <option value="json">Ejemplo JSON con reglas</option>
             </select>
           </div>
         </div>
@@ -74,8 +74,8 @@
             </div>
             <div id="compra-json-panel" hidden>
               <label for="compra-json">Datos estructurados de las ofertas</label>
-              <textarea id="compra-json" spellcheck="false" aria-describedby="compra-json-ayuda"></textarea>
-              <p id="compra-json-ayuda">Edita la lista de ofertas con sus fuentes. Se procesa en el navegador.</p>
+              <textarea id="compra-json" spellcheck="false" aria-describedby="compra-json-ayuda" readonly></textarea>
+              <p id="compra-json-ayuda">Consulta los datos del ejemplo. Para analizar JSON externo, usa el CLI con sus documentos originales.</p>
             </div>
           </section>
         </div>
@@ -241,7 +241,7 @@
 
     <aside class="herramientas-caso" aria-label="Herramientas del caso">
       <details class="entrada" id="entrada-avanzada">
-        <summary>Inspeccionar o editar el JSON del caso</summary>
+        <summary>Inspeccionar el JSON del caso</summary>
         <div class="entrada-acciones">
           <div class="configuracion">
             <label for="seleccionar-caso">Caso</label>
@@ -252,16 +252,13 @@
               <option value="variantes">Otro caso · plazo y garantía</option>
               <option value="solicitud" hidden>Solicitud ajustada</option>
               <option value="simulacion" hidden>Con aclaraciones</option>
-              <option value="personalizado" hidden>JSON personalizado</option>
             </select>
           </div>
-          <label class="boton archivo"><input type="file" id="archivo" accept=".json,application/json">Cargar JSON</label>
-          <button type="button" class="texto-boton" id="editar-entrada" aria-expanded="false" aria-controls="editor-entrada">Editar datos</button>
+          <button type="button" class="texto-boton" id="editar-entrada" aria-expanded="false" aria-controls="editor-entrada">Ver datos</button>
         </div>
         <div class="editor panel" id="editor-entrada" hidden>
           <label for="entrada-json">JSON de entrada</label>
-          <textarea id="entrada-json" spellcheck="false"></textarea>
-          <button class="primario" id="analizar" type="button">Evaluar este JSON</button>
+          <textarea id="entrada-json" spellcheck="false" readonly></textarea>
         </div>
       </details>
       <p id="error" class="aviso-error" role="alert" hidden></p>
